@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>CubeSat Tracker</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <!-- Cesium -->
   <link href="https://unpkg.com/cesium/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
@@ -12,1357 +12,2169 @@
   <!-- SGP4 -->
   <script src="https://unpkg.com/satellite.js/dist/satellite.min.js"></script>
 
-  <!-- MQTT (WebSocket) -->
+  <!-- MQTT -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
   <style>
-    :root{
-      --bg0: rgba(0,0,0,0.55);
-      --bg1: rgba(6,18,28,0.78);
-      --panel: rgba(3,16,26,0.72);
-      --panel2: rgba(2,12,20,0.76);
-      --line: rgba(0,255,255,0.22);
-      --line2: rgba(255,255,255,0.10);
-      --cyan: rgba(0,255,255,0.92);
-      --cyan2: rgba(0,255,255,0.55);
-      --txt: rgba(240,255,255,0.92);
-      --muted: rgba(180,220,220,0.58);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      --ui: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    /* ================================================================
+       DESIGN TOKENS
+       ================================================================ */
+    :root {
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --sans: 'Outfit', system-ui, sans-serif;
+
+      /* Glass surfaces */
+      --glass:      rgba(10, 12, 20, 0.52);
+      --glass-lite: rgba(255, 255, 255, 0.025);
+
+      /* Borders */
+      --bdr:   rgba(255, 255, 255, 0.10);
+      --bdr-h: rgba(255, 255, 255, 0.18);
+
+      /* Typography */
+      --txt:    rgba(255, 255, 255, 0.92);
+      --txt2:   rgba(255, 255, 255, 0.60);
+      --txt3:   rgba(255, 255, 255, 0.38);
+      --accent: rgba(255, 255, 255, 0.88);
+
+      /* Status */
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red:   #f87171;
     }
 
-    html, body, #cesiumContainer {
-      width:100%; height:100%;
-      margin:0; padding:0;
-      overflow:hidden;
-      background:#000;
+    /* ================================================================
+       RESET & BASE
+       ================================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
 
-    /* =========================
-       HUD (Mission Control style)
-       ========================= */
-    #hud{
-      position:absolute;
-      left:14px; top:14px;
-      z-index:30;
-      width: 420px;
-      max-height: calc(100vh - 28px);
-      overflow:auto;
-      padding:14px 14px 12px;
-      border-radius:16px;
-
-      background: linear-gradient(180deg, rgba(5,24,36,0.82), rgba(2,14,22,0.78));
-      border: 1px solid rgba(0,255,255,0.28);
-      box-shadow:
-        0 0 0 1px rgba(0,255,255,0.06) inset,
-        0 0 30px rgba(0,255,255,0.10),
-        0 18px 60px rgba(0,0,0,0.55);
-      backdrop-filter: blur(10px);
-
-      color: var(--txt);
-      font: 12px/1.45 var(--ui);
-    }
-
-    /* header row */
-    #hudHeader{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:12px;
-      margin-bottom:12px;
-    }
-
-    #hudTitleWrap{
-      display:flex;
-      align-items:center;
-      gap:10px;
-      min-width: 0;
-    }
-
-    .hexDot{
-      width:10px; height:10px;
-      background: var(--cyan);
-      box-shadow: 0 0 16px rgba(0,255,255,0.50);
-      clip-path: polygon(25% 4%, 75% 4%, 96% 50%, 75% 96%, 25% 96%, 4% 50%);
-      flex: 0 0 auto;
-    }
-
-    #hudTitle{
-      margin:0;
-      font: 700 14px/1.1 var(--mono);
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: rgba(0,255,255,0.80);
-      white-space: nowrap;
+    html, body {
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      text-overflow: ellipsis;
+      background: #000;
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
-    #hudHeaderRight{
-      display:flex;
-      align-items:center;
-      gap:10px;
-      flex: 0 0 auto;
+    /* ================================================================
+       LAYER STACK
+       z-0  : starfield
+       z-1  : cesium
+       z-2  : vignette
+       z-30 : panels / bottombar
+       z-40 : alerts
+       z-50 : topbar
+       z-200: modal
+       ================================================================ */
+    #cesiumContainer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
     }
 
-    /* LIVE pill */
-    #livePill{
-      display:inline-flex;
-      align-items:center;
-      gap:10px;
-      padding:6px 12px;
-      border-radius:999px;
-      border:1px solid rgba(0,255,255,0.30);
-      background: rgba(0,0,0,0.18);
-      box-shadow: 0 0 0 1px rgba(0,255,255,0.05) inset;
-      font: 700 11px/1 var(--mono);
-      letter-spacing: 0.14em;
+    #cesiumContainer canvas {
+      background: transparent !important;
+    }
+
+    #starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(
+        ellipse at center,
+        transparent 55%,
+        rgba(0, 0, 0, 0.45) 100%
+      );
+    }
+
+    /* ================================================================
+       TOP BAR
+       ================================================================ */
+    #topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 50px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: rgba(0, 0, 0, 0.40);
+      border-bottom: 1px solid var(--bdr);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+    }
+
+    #topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    #mission-name {
+      font: 800 14px/1 var(--mono);
+      letter-spacing: 0.26em;
       text-transform: uppercase;
-      user-select:none;
-      white-space:nowrap;
-      color: rgba(230,255,255,0.88);
-    }
-    #liveDot{
-      width:8px; height:8px;
-      border-radius:999px;
-      background: rgba(180,180,180,0.95);
-      box-shadow: 0 0 14px rgba(180,180,180,0.35);
-    }
-    #liveTxt{ opacity:0.94; }
-
-    /* little "bars" icon */
-    #hudBars{
-      width:34px; height:26px;
-      border-radius:8px;
-      border:1px solid rgba(0,255,255,0.28);
-      background: rgba(0,0,0,0.14);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      box-shadow: 0 0 0 1px rgba(0,255,255,0.05) inset;
-    }
-    #hudBars i{
-      display:block;
-      width:18px; height:12px;
-      position:relative;
-      opacity:0.95;
-    }
-    #hudBars i::before{
-      content:"";
-      position:absolute; inset:0;
-      background:
-        linear-gradient(to right,
-          rgba(0,255,255,0.85) 0 3px, transparent 3px 6px,
-          rgba(0,255,255,0.70) 6px 9px, transparent 9px 12px,
-          rgba(0,255,255,0.55) 12px 15px, transparent 15px 18px);
-      filter: drop-shadow(0 0 6px rgba(0,255,255,0.18));
+      color: var(--txt);
     }
 
-    /* Buttons rows */
-    .btnRow{
-      display:flex;
-      gap:10px;
-      margin-bottom:12px;
+    .top-divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.12);
     }
 
-    .mcBtn{
-      flex:1;
-      cursor:pointer;
-      padding:10px 12px;
-      border-radius:10px;
-      border:1px solid rgba(0,255,255,0.22);
-      background: rgba(0,0,0,0.14);
-      color: rgba(0,255,255,0.72);
-      font: 800 12px/1 var(--mono);
-      letter-spacing: 0.14em;
+    #mission-phase {
+      font: 500 11px/1 var(--mono);
+      letter-spacing: 0.20em;
+      color: var(--txt3);
       text-transform: uppercase;
+    }
+
+    #topbar-center {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .top-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .top-stat-k {
+      font: 600 8px/1 var(--mono);
+      letter-spacing: 0.20em;
+      color: var(--txt3);
+      text-transform: uppercase;
+    }
+
+    .top-stat-v {
+      font: 700 13px/1 var(--mono);
+      color: var(--txt);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #topbar-right {
+      display: flex;
+      align-items: center;
+    }
+
+    /* LIVE badge */
+    #live-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--bdr);
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    #live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      transition: all 0.3s ease;
+    }
+
+    #live-text {
+      font: 700 10px/1 var(--mono);
+      letter-spacing: 0.18em;
+      color: var(--txt2);
+      text-transform: uppercase;
+    }
+
+    /* ================================================================
+       SIDE PANELS
+       ================================================================ */
+    #left-panel {
+      position: absolute;
+      left: 14px;
+      top: 64px;
+      width: 272px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: calc(100vh - 114px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #left-panel::-webkit-scrollbar { display: none; }
+
+    #right-panel {
+      position: absolute;
+      right: 14px;
+      top: 64px;
+      width: 252px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: calc(100vh - 114px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #right-panel::-webkit-scrollbar { display: none; }
+
+    /* ================================================================
+       PANEL CARD
+       ================================================================ */
+    .panel-card {
+      border-radius: 14px;
+      background: var(--glass);
+      border: 1px solid var(--bdr);
       box-shadow:
-        0 0 0 1px rgba(0,255,255,0.03) inset,
-        0 10px 20px rgba(0,0,0,0.18);
-      transition: transform 80ms ease, border-color 120ms ease, box-shadow 120ms ease, color 120ms ease, background 120ms ease;
-      user-select:none;
+        0 0 20px rgba(255, 255, 255, 0.012),
+        0 8px 32px rgba(0, 0, 0, 0.30);
+      overflow: hidden;
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      transition: border-color 0.3s ease;
     }
-    .mcBtn:hover{
+    .panel-card:hover {
+      border-color: var(--bdr-h);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 13px 9px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .card-title {
+      font: 700 10px/1 var(--mono);
+      letter-spacing: 0.20em;
+      color: var(--txt2);
+      text-transform: uppercase;
+    }
+
+    .card-badge {
+      font: 600 9px/1 var(--mono);
+      letter-spacing: 0.10em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: var(--txt2);
+    }
+
+    .card-body {
+      padding: 10px 13px 12px;
+    }
+
+    /* ================================================================
+       KEY-VALUE ROWS
+       ================================================================ */
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .kv:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .kv-k {
+      font: 600 10px/1 var(--mono);
+      letter-spacing: 0.14em;
+      color: var(--txt3);
+      text-transform: uppercase;
+    }
+
+    .kv-v {
+      font: 700 12px/1 var(--mono);
+      color: var(--txt);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kv-v.green { color: var(--green); }
+    .kv-v.amber { color: var(--amber); }
+    .kv-v.red   { color: var(--red); }
+
+    /* ================================================================
+       BUTTONS
+       ================================================================ */
+    .btn-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mc-btn {
+      flex: 1;
+      padding: 9px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--bdr);
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--txt3);
+      font: 700 9px/1 var(--mono);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+    .mc-btn:hover {
+      border-color: var(--bdr-h);
+      color: var(--txt2);
+      background: rgba(255, 255, 255, 0.045);
       transform: translateY(-1px);
-      border-color: rgba(0,255,255,0.34);
-      box-shadow:
-        0 0 0 1px rgba(0,255,255,0.06) inset,
-        0 0 22px rgba(0,255,255,0.10);
-      color: rgba(0,255,255,0.85);
     }
-    .mcBtn.active{
-      background: rgba(0,255,255,0.08);
-      border-color: rgba(0,255,255,0.55);
-      color: rgba(0,255,255,0.95);
-      box-shadow:
-        0 0 0 1px rgba(0,255,255,0.12) inset,
-        0 0 26px rgba(0,255,255,0.14);
+    .mc-btn.active {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: var(--txt);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.03);
     }
 
-    /* Data cards */
-    .card{
-      margin-top: 10px;
-      padding: 12px 12px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.10));
-      border: 1px solid rgba(255,255,255,0.06);
-      box-shadow: 0 0 0 1px rgba(0,255,255,0.05) inset;
-      position: relative;
+    /* ================================================================
+       TLE DISPLAY
+       ================================================================ */
+    #tle-display {
+      font: 500 10px/1.6 var(--mono);
+      color: var(--txt3);
+      word-break: break-all;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .card::before{
-      content:"";
-      position:absolute;
-      left:0; top:10px; bottom:10px;
-      width:3px;
-      border-radius: 3px;
-      background: rgba(0,255,255,0.35);
-      box-shadow: 0 0 14px rgba(0,255,255,0.12);
+
+    /* ================================================================
+       CANVAS ELEMENTS
+       ================================================================ */
+    #polar-canvas,
+    #orbit-arc-canvas {
+      display: block;
+      margin: 0 auto;
     }
-    .rows{
-      display:flex;
-      flex-direction:column;
-      gap:0;
+
+    .polar-info {
+      text-align: center;
+      margin-top: 5px;
     }
-    .rowKV{
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap: 14px;
-      padding: 9px 0;
-      border-top: 1px solid rgba(255,255,255,0.06);
+    .polar-info-v {
+      font: 700 12px/1 var(--mono);
+      color: var(--txt);
     }
-    .rowKV:first-child{ border-top: none; padding-top: 2px; }
-    .k{
-      font: 800 11px/1 var(--mono);
-      letter-spacing: 0.14em;
+    .polar-info-k {
+      font: 600 8px/1 var(--mono);
+      letter-spacing: 0.16em;
+      color: var(--txt3);
       text-transform: uppercase;
-      color: rgba(0,255,255,0.55);
-      padding-left: 8px;
+      margin-top: 3px;
     }
-    .v{
-      font: 700 12px/1.1 var(--mono);
-      letter-spacing: 0.05em;
-      color: rgba(0,255,255,0.88);
+
+    /* ================================================================
+       BOTTOM BAR
+       ================================================================ */
+    #bottombar {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 38px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: rgba(0, 0, 0, 0.40);
+      border-top: 1px solid var(--bdr);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+    }
+
+    .bottom-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bottom-k {
+      font: 600 8px/1 var(--mono);
+      letter-spacing: 0.18em;
+      color: var(--txt3);
+      text-transform: uppercase;
+    }
+
+    .bottom-v {
+      font: 700 10px/1 var(--mono);
+      color: var(--txt);
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      padding-right: 2px;
-    }
-    .v.dim{ color: rgba(230,255,255,0.82); letter-spacing: 0.03em; }
-
-    /* TLE box */
-    #tleBox{
-      margin: 12px 0 0;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(0,0,0,0.16);
-      border: 1px solid rgba(0,255,255,0.12);
-      box-shadow: 0 0 0 1px rgba(0,255,255,0.03) inset;
-      color: rgba(225,255,255,0.85);
-      font: 12px/1.35 var(--mono);
-      white-space: pre-wrap;
-      word-break: break-word;
     }
 
-    /* Mini view */
-    #miniSatView{
-      position:absolute;
-      left:14px;
-      top: 340px;
-      width:420px;
-      height:240px;
-      border-radius:16px;
-      overflow:hidden;
-      border:1px solid rgba(0,255,255,0.28);
-      background:#000;
-      z-index:20;
-      box-shadow: 0 0 30px rgba(0,255,255,0.10);
-      display:none;
+    .bottom-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.10);
     }
 
-    /* =========================
-       PASS PLANNER MODAL (match screenshot)
-       ========================= */
-    #modal{
-      position:absolute;
-      inset:0;
-      display:none;
-      align-items:center;
-      justify-content:center;
-      z-index:100;
-      background: rgba(0,0,0,0.55);
-      backdrop-filter: blur(7px);
+    /* ================================================================
+       MODAL
+       ================================================================ */
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
     }
-    #modalCard{
-      width:min(760px, calc(100vw - 28px));
-      border-radius:18px;
-      border:1px solid rgba(0,255,255,0.28);
-      background: linear-gradient(180deg, rgba(5,24,36,0.86), rgba(2,14,22,0.84));
+
+    #modal-card {
+      width: min(700px, calc(100vw - 32px));
+      border-radius: 18px;
+      border: 1px solid var(--bdr);
+      background: var(--glass);
       box-shadow:
-        0 0 0 1px rgba(0,255,255,0.06) inset,
-        0 0 40px rgba(0,255,255,0.10),
-        0 18px 70px rgba(0,0,0,0.65);
-      color:#fff;
-      overflow:hidden;
-      font: 12px/1.45 var(--ui);
+        0 0 40px rgba(255, 255, 255, 0.02),
+        0 30px 80px rgba(0, 0, 0, 0.50);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      overflow: hidden;
     }
-    #modalTop{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      padding: 14px 14px 12px;
-      border-bottom: 1px solid rgba(0,255,255,0.16);
+
+    #modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
-    #modalTitleWrap{
-      display:flex;
-      align-items:center;
-      gap:10px;
-      min-width: 0;
-    }
-    #modalTitle{
-      margin:0;
-      font: 800 14px/1.1 var(--mono);
+
+    #modal-title {
+      font: 800 12px/1 var(--mono);
       letter-spacing: 0.22em;
+      color: var(--txt);
       text-transform: uppercase;
-      color: rgba(0,255,255,0.78);
-      white-space: nowrap;
-      overflow:hidden;
-      text-overflow: ellipsis;
-    }
-    #modalClose{
-      cursor:pointer;
-      width:44px;
-      height:34px;
-      border-radius:10px;
-      border:1px solid rgba(0,255,255,0.22);
-      background: rgba(0,0,0,0.14);
-      color: rgba(230,255,255,0.88);
-      font: 900 16px/1 var(--mono);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      box-shadow: 0 0 0 1px rgba(0,255,255,0.05) inset;
-      user-select:none;
-    }
-    #modalClose:hover{
-      border-color: rgba(0,255,255,0.36);
-      box-shadow: 0 0 22px rgba(0,255,255,0.12);
     }
 
-    #modalBody{
-      padding: 14px;
+    #modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--bdr);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--txt2);
+      font: 700 16px/1 var(--mono);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
     }
-    .passBlock{
-      padding: 10px 0 0;
+    #modal-close:hover {
+      border-color: var(--bdr-h);
+      color: var(--txt);
     }
-    .passSep{
-      height:1px;
-      background: rgba(0,255,255,0.14);
-      margin: 14px 0;
+
+    #modal-body {
+      padding: 18px;
     }
-    .passRow{
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:14px;
-      padding: 9px 10px;
+
+    /* Modal pass cells */
+    .pass-section-title {
+      font: 700 10px/1 var(--mono);
+      letter-spacing: 0.20em;
+      color: var(--txt2);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .pass-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pass-cell {
+      padding: 10px 12px;
       border-radius: 10px;
-      background: rgba(0,0,0,0.12);
-      border: 1px solid rgba(255,255,255,0.04);
-      margin-bottom: 8px;
-      box-shadow: 0 0 0 1px rgba(0,255,255,0.03) inset;
-    }
-    .passK{
-      font: 800 11px/1 var(--mono);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: rgba(0,255,255,0.55);
-    }
-    .passV{
-      font: 700 12px/1.2 var(--mono);
-      letter-spacing: 0.05em;
-      color: rgba(0,255,255,0.88);
-      font-variant-numeric: tabular-nums;
-      text-align:right;
-      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
     }
 
-    /* Hide Cesium footer */
-    .cesium-viewer-bottom { display:none !important; }
+    .pass-cell-k {
+      font: 700 8px/1 var(--mono);
+      letter-spacing: 0.18em;
+      color: var(--txt3);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .pass-cell-v {
+      font: 700 12px/1 var(--mono);
+      color: var(--txt);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pass-sep {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.07);
+      margin: 16px 0;
+    }
+
+    #next-pass-bar {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .pass-countdown {
+      font: 900 22px/1 var(--mono);
+      color: var(--txt);
+      letter-spacing: 0.04em;
+    }
+
+    .pass-label {
+      font: 600 9px/1 var(--mono);
+      letter-spacing: 0.18em;
+      color: var(--txt3);
+      text-transform: uppercase;
+    }
+
+    /* ================================================================
+       ALERT STRIP
+       ================================================================ */
+    #alert-strip {
+      position: absolute;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: none;
+      padding: 7px 20px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.10);
+      border: 1px solid rgba(251, 191, 36, 0.30);
+      color: var(--amber);
+      font: 700 9px/1 var(--mono);
+      letter-spacing: 0.20em;
+      text-transform: uppercase;
+      animation: fadeinout 4s forwards;
+    }
+
+    @keyframes fadeinout {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+      10%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+      80%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ================================================================
+       CESIUM OVERRIDES
+       ================================================================ */
+    .cesium-viewer-bottom,
+    .cesium-widget-credits {
+      display: none !important;
+    }
+
+    #row2dOpts { display: none; }
   </style>
 </head>
 
 <body>
+
+  <!-- ============================================================
+       LAYER STACK
+       ============================================================ -->
   <div id="cesiumContainer"></div>
+  <canvas id="starfield"></canvas>
+  <div id="vignette"></div>
+  <div id="alert-strip"></div>
 
+  <!-- ============================================================
+       TOP BAR
+       ============================================================ -->
+  <div id="topbar">
+    <div id="topbar-left">
+      <span id="mission-name">CUBESAT TRACKER</span>
+      <div class="top-divider"></div>
+      <span id="mission-phase">MISSION ACTIVE</span>
+    </div>
+
+    <div id="topbar-center">
+      <div class="top-stat">
+        <div class="top-stat-k">UTC</div>
+        <div class="top-stat-v" id="top-utc">--:--:--</div>
+      </div>
+      <div class="top-divider"></div>
+      <div class="top-stat">
+        <div class="top-stat-k">MET</div>
+        <div class="top-stat-v" id="top-met">00:00:00</div>
+      </div>
+      <div class="top-divider"></div>
+      <div class="top-stat">
+        <div class="top-stat-k">ALT</div>
+        <div class="top-stat-v" id="top-alt">— km</div>
+      </div>
+      <div class="top-divider"></div>
+      <div class="top-stat">
+        <div class="top-stat-k">VEL</div>
+        <div class="top-stat-v" id="top-vel">— m/s</div>
+      </div>
+    </div>
+
+    <div id="topbar-right">
+      <div id="live-badge">
+        <div id="live-dot"></div>
+        <span id="live-text">BOOT</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       LEFT PANEL
+       ============================================================ -->
+  <div id="left-panel">
+
+    <!-- View Mode -->
+    <div class="panel-card">
+      <div class="card-header">
+        <span class="card-title">View Mode</span>
+        <span class="card-badge" id="pov-badge">SAT POV</span>
+      </div>
+      <div class="card-body">
+        <div class="btn-group">
+          <button class="mc-btn active" id="btnSat">SAT</button>
+          <button class="mc-btn" id="btnWorld">WORLD</button>
+          <button class="mc-btn" id="btn2d">2D MAP</button>
+        </div>
+        <div class="btn-group" id="row2dOpts" style="margin-top:6px;">
+          <button class="mc-btn" id="btn2dFollow">TRACE</button>
+          <button class="mc-btn active" id="btn2dZoom">ZOOM OUT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orbital Position -->
+    <div class="panel-card">
+      <div class="card-header">
+        <span class="card-title">Orbital Position</span>
+        <span class="card-badge">SGP4</span>
+      </div>
+      <div class="card-body">
+        <div class="kv"><div class="kv-k">Latitude</div><div class="kv-v" id="lat">—</div></div>
+        <div class="kv"><div class="kv-k">Longitude</div><div class="kv-v" id="lon">—</div></div>
+        <div class="kv"><div class="kv-k">Altitude</div><div class="kv-v" id="alt">—</div></div>
+        <div class="kv"><div class="kv-k">Velocity</div><div class="kv-v" id="spd">—</div></div>
+        <div class="kv"><div class="kv-k">Footprint</div><div class="kv-v" id="footprint">—</div></div>
+      </div>
+    </div>
+
+    <!-- Orbit Progress -->
+    <div class="panel-card">
+      <div class="card-header">
+        <span class="card-title">Orbit Progress</span>
+        <span class="card-badge" id="orbit-num-badge">#—</span>
+      </div>
+      <div class="card-body" style="padding:10px;">
+        <canvas id="orbit-arc-canvas" width="230" height="125"></canvas>
+        <div class="kv" style="margin-top:5px;"><div class="kv-k">Period</div><div class="kv-v" id="orbit-period">—</div></div>
+        <div class="kv"><div class="kv-k">RAAN</div><div class="kv-v" id="orbit-raan">—</div></div>
+        <div class="kv"><div class="kv-k">Inclination</div><div class="kv-v" id="orbit-inc">—</div></div>
+      </div>
+    </div>
+
+    <!-- TLE Data -->
+    <div class="panel-card">
+      <div class="card-header">
+        <span class="card-title">TLE Data</span>
+        <span class="card-badge" id="tle-age-badge">—</span>
+      </div>
+      <div class="card-body">
+        <div id="tle-display">Waiting for TLE via MQTT…</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================
+       RIGHT PANEL
+       ============================================================ -->
+  <div id="right-panel">
+
+    <!-- Ground Station Polar -->
+    <div class="panel-card">
+      <div class="card-header">
+        <span class="card-title">Ground Station Polar</span>
+        <span class="card-badge">Chennai</span>
+      </div>
+      <div class="card-body" style="padding:8px;">
+        <canvas id="polar-canvas" width="215" height="215"></canvas>
+        <div class="polar-info">
+          <div class="polar-info-v" id="polar-elev">—°</div>
+          <div class="polar-info-k">Current Elevation</div>
+        </div>
+        <div class="kv" style="margin-top:6px;">
+          <div class="kv-k">Range</div>
+          <div class="kv-v" id="gs-range">—</div>
+        </div>
+        <div class="kv">
+          <div class="kv-k">In View</div>
+          <div class="kv-v" id="gs-visible">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pass Planner -->
+    <div class="panel-card">
+      <div class="card-header">
+        <span class="card-title">Pass Planner</span>
+        <span class="card-badge" id="next-pass-badge">—</span>
+      </div>
+      <div class="card-body">
+        <div class="kv">
+          <div class="kv-k">Next GS Pass</div>
+          <div class="kv-v" id="next-pass-time" style="font-size:10px;">—</div>
+        </div>
+        <div class="kv">
+          <div class="kv-k">Duration</div>
+          <div class="kv-v" id="next-pass-dur">—</div>
+        </div>
+        <div class="kv">
+          <div class="kv-k">Max Elevation</div>
+          <div class="kv-v" id="next-pass-elev">—</div>
+        </div>
+        <button class="mc-btn" id="btn-planner" style="width:100%; margin-top:10px;">
+          OPEN PASS PLANNER
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================
+       BOTTOM BAR
+       ============================================================ -->
+  <div id="bottombar">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div class="bottom-item">
+        <div class="bottom-k">GS</div>
+        <div class="bottom-v">Chennai · 13.00°N 80.20°E</div>
+      </div>
+      <div class="bottom-sep"></div>
+      <div class="bottom-item">
+        <div class="bottom-k">EPOCH</div>
+        <div class="bottom-v" id="bottom-epoch">—</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div class="bottom-item">
+        <div class="bottom-k">Coverage</div>
+        <div class="bottom-v" id="bottom-cov">— km</div>
+      </div>
+      <div class="bottom-sep"></div>
+      <div class="bottom-item">
+        <div class="bottom-k">Status</div>
+        <div class="bottom-v" id="bottom-status">BOOTING</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MODAL
+       ============================================================ -->
   <div id="modal">
-    <div id="modalCard" role="dialog" aria-modal="true">
-      <div id="modalTop">
-        <div id="modalTitleWrap">
-          <span class="hexDot"></span>
-          <h4 id="modalTitle">GROUND STATION • PASS PLANNER</h4>
-        </div>
-        <button id="modalClose" aria-label="Close">×</button>
+    <div id="modal-card" role="dialog" aria-modal="true">
+      <div id="modal-top">
+        <span id="modal-title">▸ GROUND STATION PASS PLANNER</span>
+        <button id="modal-close" aria-label="Close">×</button>
       </div>
-      <div id="modalBody">Loading…</div>
+      <div id="modal-body">
+        <div style="color:var(--txt3); font-size:11px; text-align:center; padding:24px;">
+          Loading passes…
+        </div>
+      </div>
     </div>
   </div>
 
-  <div id="hud">
-    <div id="hudHeader">
-      <div id="hudTitleWrap">
-        <span class="hexDot"></span>
-        <h3 id="hudTitle">MISSION CONTROL</h3>
-      </div>
-
-      <div id="hudHeaderRight">
-        <div id="livePill" title="Streaming status">
-          <span id="liveDot"></span>
-          <span id="liveTxt">BOOT</span>
-        </div>
-        <div id="hudBars" title="Status">
-          <i></i>
-        </div>
-      </div>
-    </div>
-
-    <div class="btnRow">
-      <button id="btnSat" class="mcBtn active">SAT POV</button>
-      <button id="btnWorld" class="mcBtn">WORLD POV</button>
-      <button id="btn2d" class="mcBtn">2D POV</button>
-    </div>
-
-    <div class="btnRow" id="row2dOpts" style="display:none;">
-      <button id="btn2dFollow" class="mcBtn">TRACE SAT</button>
-      <button id="btn2dZoom" class="mcBtn active">ZOOM OUT</button>
-    </div>
-
-    <div class="card">
-      <div class="rows">
-        <div class="rowKV"><div class="k">STATUS</div><div class="v dim" id="st">Booting…</div></div>
-        <div class="rowKV"><div class="k">UTC</div><div class="v" id="utc">—</div></div>
-        <div class="rowKV"><div class="k">MET</div><div class="v" id="met">—</div></div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:12px;">
-      <div class="rows">
-        <div class="rowKV"><div class="k">LATITUDE</div><div class="v" id="lat">—</div></div>
-        <div class="rowKV"><div class="k">LONGITUDE</div><div class="v" id="lon">—</div></div>
-        <div class="rowKV"><div class="k">ALTITUDE</div><div class="v" id="alt">—</div></div>
-        <div class="rowKV"><div class="k">VELOCITY</div><div class="v" id="spd">—</div></div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:12px;">
-      <div class="rows">
-        <div class="rowKV"><div class="k">DATA ING.</div><div class="v dim" id="mq">—</div></div>
-        <div class="rowKV"><div class="k">TLE AGE</div><div class="v" id="tleAge">—</div></div>
-      </div>
-    </div>
-
-    <div id="tleBox">Waiting for TLE…</div>
-  </div>
-
-  <div id="miniSatView"></div>
-
-<script>
-(async function () {
-  "use strict";
-
-  /* ===================== CONFIG ===================== */
-  const MODEL_URI = "./assets/CubeSat.glb";
-
-  /* ===================== PERF (butter smooth) ===================== */
-  const PERF = {
-    STATE_HZ: 25,
-    COVER_HZ: 8,
-    SAMPLE_STEP_SEC: 5,
-    ENABLE_WORLD_TERRAIN: false,
-    ENABLE_LIGHTING: true,
-    DEPTH_TEST_TERRAIN: false,
-    MAX_SSE: 2.0,
-    TILE_CACHE: 600,
-    FXAA: true
-  };
-
-  /* ===== HiveMQ Cloud (Browser must use WSS) ===== */
-  const MQTT_HOST = "4bde42256ac0461d872447cc72b1a99f.s1.eu.hivemq.cloud";
-  const MQTT_WS_PORT = 8884;
-  const MQTT_WSS_URL = `wss://${MQTT_HOST}:${MQTT_WS_PORT}/mqtt`;
-
-  const MQTT_USERNAME = "hivemq.webclient.1768060269881";
-  const MQTT_PASSWORD = "#BFa@Eeg<f,h86d9D4CA";
-
-  const TOPIC_TLE = "cubesat/tle";
-  const TOPIC_IMU = "cubesat/attitude";
-
-  /* ===== Camera presets ===== */
-  const INDIA_HOME = { lon: 78.9629, lat: 20.5937, height: 8.0e6 };
-  const WORLD_ALT  = 3.2e7;
-
-  /* ===== Ground Station ===== */
-  const GROUND_STATION = { name: "ground_station", lat: 13.0037, lon: 80.2041, altM: 12 };
-  const INDIA_BBOX = { latMin: 6.0, latMax: 37.5, lonMin: 68.0, lonMax: 98.0 };
-
-  // Orbit sampling horizon
-  const SAMPLE_PAST_SEC   = 70 * 60;
-  const SAMPLE_FUTURE_SEC = 70 * 60;
-
-  // Append samples ahead
-  const APPEND_AHEAD_SEC  = 240;
-  const APPEND_EVERY_MS   = 250;
-
-  // Coverage ring
-  const MIN_ELEV_DEG = 10;
-  const COVER_SMOOTH = 0.14;
-  const COVER_POINTS = 96;
-  const COVER_MAX_M  = 6500000;
-
-  // IMU
-  const imu = { roll: 0, pitch: 0, yaw: 0 };
-  const IMU_SIGN = { roll: +1, pitch: +1, yaw: +1 };
-  let imuZero = null;
-
-  // 2D behavior
-  let follow2D = false;
-  const FOLLOW2D_HEIGHT_M = 1.8e6;
-
-  const missionStartMs = performance.now();
-
-  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
-  function normLon(lon){
-    let L = lon;
-    while (L > 180) L -= 360;
-    while (L < -180) L += 360;
-    return L;
-  }
-
-  const DPR = clamp(window.devicePixelRatio || 1, 1, 2);
-  const RES_SCALE = clamp(DPR * 1.2, 1, 2);
-
-  /* ===================== DOM ===================== */
-  const el = (id) => document.getElementById(id);
-  const stEl = el("st"), utcEl = el("utc"), metEl = el("met"),
-        latEl = el("lat"), lonEl = el("lon"),
-        altEl = el("alt"), spdEl = el("spd"), mqEl = el("mq"),
-        tleAgeEl = el("tleAge"), tleBox = el("tleBox");
-
-  const btnSat = el("btnSat"), btnWorld = el("btnWorld"), btn2d = el("btn2d");
-  const row2dOpts = el("row2dOpts");
-  const btn2dFollow = el("btn2dFollow");
-  const btn2dZoom   = el("btn2dZoom");
-
-  const hud = el("hud");
-  const miniDiv = el("miniSatView");
-
-  const liveDot = el("liveDot");
-  const liveTxt = el("liveTxt");
-
-  const modal = el("modal");
-  const modalBody = el("modalBody");
-  const modalClose = el("modalClose");
-
-  function setStatus(s){ stEl.textContent = s; }
-  function nowUTCString(){ return new Date().toISOString().replace("T"," ").replace("Z"," UTC"); }
-
-  function formatMET(ms){
-    const s = Math.max(0, Math.floor(ms/1000));
-    const hh = String(Math.floor(s/3600)).padStart(2,"0");
-    const mm = String(Math.floor((s%3600)/60)).padStart(2,"0");
-    const ss = String(s%60).padStart(2,"0");
-    return `${hh}:${mm}:${ss}`;
-  }
-
-  function setLive(mode){
-    liveTxt.textContent = mode;
-    if (mode === "LIVE") {
-      liveDot.style.background = "rgba(0,255,255,0.95)";
-      liveDot.style.boxShadow = "0 0 14px rgba(0,255,255,0.55)";
-    } else if (mode === "RECONNECT") {
-      liveDot.style.background = "rgba(255,210,0,0.95)";
-      liveDot.style.boxShadow = "0 0 14px rgba(255,210,0,0.55)";
-    } else if (mode === "OFFLINE") {
-      liveDot.style.background = "rgba(255,80,80,0.95)";
-      liveDot.style.boxShadow = "0 0 14px rgba(255,80,80,0.55)";
-    } else {
-      liveDot.style.background = "rgba(180,180,180,0.95)";
-      liveDot.style.boxShadow = "0 0 14px rgba(180,180,180,0.35)";
-    }
-  }
-  setLive("BOOT");
-
-  function setActive(btn){
-    [btnSat, btnWorld, btn2d].forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-  }
-  function set2dActive(btn){
-    [btn2dFollow, btn2dZoom].forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-  }
-
-  function showMiniView(show){
-    miniDiv.style.display = show ? "block" : "none";
-    layoutMini();
-  }
-  function layoutMini(){
-    const r = hud.getBoundingClientRect();
-    miniDiv.style.top = (Math.round(r.bottom) + 12) + "px";
-  }
-  window.addEventListener("resize", layoutMini);
-
-  function openModalHtml(html){
-    modalBody.innerHTML = html;
-    modal.style.display = "flex";
-  }
-  function closeModal(){ modal.style.display = "none"; }
-  modalClose.onclick = closeModal;
-  modal.onclick = (e)=>{ if (e.target === modal) closeModal(); };
-
-  /* ===================== CESIUM VIEWER ===================== */
-  const viewer = new Cesium.Viewer("cesiumContainer", {
-    animation: false,
-    timeline: false,
-    baseLayerPicker: false,
-    sceneModePicker: false,
-    geocoder: false,
-    navigationHelpButton: false,
-    fullscreenButton: false,
-    infoBox: false,
-    selectionIndicator: false,
-    homeButton: true,
-    requestRenderMode: false
-  });
-
-  viewer.scene.backgroundColor = Cesium.Color.BLACK;
-  viewer.scene.skyBox = undefined;
-  viewer.scene.skyAtmosphere.show = false;
-
-  viewer.resolutionScale = RES_SCALE;
-  viewer.scene.postProcessStages.fxaa.enabled = !!PERF.FXAA;
-
-  viewer.scene.globe.maximumScreenSpaceError = PERF.MAX_SSE;
-  viewer.scene.globe.tileCacheSize = PERF.TILE_CACHE;
-  viewer.scene.globe.enableLighting = !!PERF.ENABLE_LIGHTING;
-  viewer.scene.globe.depthTestAgainstTerrain = !!PERF.DEPTH_TEST_TERRAIN;
-
-  if (PERF.ENABLE_WORLD_TERRAIN) {
-    try {
-      if (Cesium.createWorldTerrainAsync) {
-        viewer.terrainProvider = await Cesium.createWorldTerrainAsync();
-      }
-    } catch {}
-  }
-
-  viewer.camera.setView({
-    destination: Cesium.Cartesian3.fromDegrees(INDIA_HOME.lon, INDIA_HOME.lat, INDIA_HOME.height)
-  });
-
-  viewer.clock.clockRange = Cesium.ClockRange.UNBOUNDED;
-  viewer.clock.multiplier = 1;
-  viewer.clock.shouldAnimate = true;
-  viewer.clock.clockStep = Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER;
-
-  /* ===================== MINI VIEWER ===================== */
-  const miniViewer = new Cesium.Viewer("miniSatView", {
-    animation: false,
-    timeline: false,
-    baseLayerPicker: false,
-    sceneModePicker: false,
-    geocoder: false,
-    navigationHelpButton: false,
-    fullscreenButton: false,
-    infoBox: false,
-    selectionIndicator: false,
-    homeButton: false,
-    requestRenderMode: false
-  });
-
-  miniViewer.scene.backgroundColor = Cesium.Color.BLACK;
-  miniViewer.scene.skyBox = undefined;
-  miniViewer.scene.skyAtmosphere.show = false;
-
-  miniViewer.resolutionScale = RES_SCALE;
-  miniViewer.scene.postProcessStages.fxaa.enabled = !!PERF.FXAA;
-  miniViewer.scene.globe.maximumScreenSpaceError = PERF.MAX_SSE;
-  miniViewer.scene.globe.tileCacheSize = Math.floor(PERF.TILE_CACHE * 0.6);
-  miniViewer.scene.globe.enableLighting = !!PERF.ENABLE_LIGHTING;
-  miniViewer.scene.globe.depthTestAgainstTerrain = !!PERF.DEPTH_TEST_TERRAIN;
-
-  miniViewer.clock.clockStep = Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER;
-  miniViewer.clock.multiplier = 1;
-  miniViewer.clock.shouldAnimate = true;
-
-  /* ===================== GROUND STATION ===================== */
-  const gsPos = new Cesium.CallbackProperty(() => {
-    return Cesium.Cartesian3.fromDegrees(GROUND_STATION.lon, GROUND_STATION.lat, 0);
-  }, false);
-
-  const gsHeightRef = new Cesium.CallbackProperty(() => {
-    return (viewer.scene.mode === Cesium.SceneMode.SCENE3D)
-      ? Cesium.HeightReference.CLAMP_TO_GROUND
-      : Cesium.HeightReference.NONE;
-  }, false);
-
-  viewer.entities.add({
-    name: GROUND_STATION.name,
-    position: gsPos,
-    billboard: {
-      image: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
-          <circle cx="32" cy="32" r="10" fill="rgba(0,255,255,0.95)"/>
-          <circle cx="32" cy="32" r="18" fill="none" stroke="rgba(0,255,255,0.55)" stroke-width="3"/>
-          <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(0,255,255,0.22)" stroke-width="3"/>
-        </svg>
-      `),
-      width: 28,
-      height: 28,
-      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-      horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-      heightReference: gsHeightRef,
-      disableDepthTestDistance: 200000.0
-    },
-    label: {
-      text: GROUND_STATION.name,
-      font: "13px system-ui",
-      fillColor: Cesium.Color.CYAN,
-      outlineColor: Cesium.Color.BLACK,
-      outlineWidth: 3,
-      style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-      horizontalOrigin: Cesium.HorizontalOrigin.CENTER,
-      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-      heightReference: gsHeightRef,
-      pixelOffset: new Cesium.Cartesian2(0, -34),
-      disableDepthTestDistance: 200000.0
-    }
-  });
-
-  /* ===================== ORBIT (SGP4) ===================== */
-  let satName = "CubeSat";
-  let satrec = null;
-  let tleReceivedAt = null;
-
-  function parseTLEMessage(msg) {
-    try {
-      const j = JSON.parse(msg);
-      if (j && j.line1 && j.line2) return { name: j.name || "SAT", l1: j.line1.trim(), l2: j.line2.trim() };
-    } catch {}
-    const lines = String(msg).split("\n").map(s=>s.trim()).filter(Boolean);
-    if (lines.length >= 3) return { name: lines[0], l1: lines[1], l2: lines[2] };
-    if (lines.length >= 2) return { name: "SAT", l1: lines[0], l2: lines[1] };
-    return null;
-  }
-
-  function propagateLLA(date) {
-    if (!satrec) return null;
-    const pv = satellite.propagate(satrec, date);
-    if (!pv || !pv.position || !pv.velocity) return null;
-
-    const gmst = satellite.gstime(date);
-    const gd = satellite.eciToGeodetic(pv.position, gmst);
-
-    const lat = Cesium.Math.toDegrees(gd.latitude);
-    const lon = Cesium.Math.toDegrees(gd.longitude);
-    const altKm = gd.height;
-
-    const v = pv.velocity;
-    const speedKmS = Math.sqrt(v.x*v.x + v.y*v.y + v.z*v.z);
-
-    return { lat, lon, altKm, speedKmS };
-  }
-
-  function llaToCartesian(lat, lon, altKm){
-    return Cesium.Cartesian3.fromDegrees(lon, lat, altKm * 1000);
-  }
-
-  function coverageRadiusMeters(altMeters, minElevDeg) {
-    const R = 6378137.0;
-    const h = Math.max(0, altMeters);
-    const e = Cesium.Math.toRadians(minElevDeg);
-    const term = (R / (R + h)) * Math.cos(e);
-    const psi = Math.acos(Math.min(1, Math.max(-1, term))) - e;
-    return Math.max(0, R * psi);
-  }
-
-  /* ===================== SAMPLED POSITION ===================== */
-  let sampledPos = new Cesium.SampledPositionProperty();
-  sampledPos.setInterpolationOptions({
-    interpolationDegree: 2,
-    interpolationAlgorithm: Cesium.HermitePolynomialApproximation
-  });
-
-  let lastSampledTo = null;
-  let satEntity = null;
-  let miniSatEntity = null;
-
-  function clearSamples(){
-    sampledPos = new Cesium.SampledPositionProperty();
-    sampledPos.setInterpolationOptions({
-      interpolationDegree: 2,
-      interpolationAlgorithm: Cesium.HermitePolynomialApproximation
-    });
-    if (satEntity) satEntity.position = sampledPos;
-    if (miniSatEntity) miniSatEntity.position = sampledPos;
-  }
-
-  function syncClocksTo(centerDate){
-    const center = Cesium.JulianDate.fromDate(centerDate);
-    viewer.clock.currentTime = center.clone();
-    viewer.clock.startTime   = Cesium.JulianDate.addSeconds(center, -SAMPLE_PAST_SEC, new Cesium.JulianDate());
-    viewer.clock.stopTime    = Cesium.JulianDate.addSeconds(center,  SAMPLE_FUTURE_SEC, new Cesium.JulianDate());
-    viewer.clock.clockRange  = Cesium.ClockRange.UNBOUNDED;
-    viewer.clock.shouldAnimate = true;
-
-    miniViewer.clock.currentTime = center.clone();
-    miniViewer.clock.startTime   = viewer.clock.startTime.clone();
-    miniViewer.clock.stopTime    = viewer.clock.stopTime.clone();
-    miniViewer.clock.clockRange  = Cesium.ClockRange.UNBOUNDED;
-    miniViewer.clock.shouldAnimate = true;
-  }
-
-  function seedSamples(centerDate){
-    clearSamples();
-    lastSampledTo = null;
-    syncClocksTo(centerDate);
-
-    const center = Cesium.JulianDate.fromDate(centerDate);
-    for (let t = -SAMPLE_PAST_SEC; t <= SAMPLE_FUTURE_SEC; t += PERF.SAMPLE_STEP_SEC) {
-      const d = new Date(centerDate.getTime() + t*1000);
-      const s = propagateLLA(d);
-      if (!s) continue;
-      const jt = Cesium.JulianDate.addSeconds(center, t, new Cesium.JulianDate());
-      sampledPos.addSample(jt, llaToCartesian(s.lat, s.lon, s.altKm));
-      lastSampledTo = jt;
-    }
-  }
-
-  function appendSamplesAhead(){
-    if (!satrec || !lastSampledTo) return;
-    const now = viewer.clock.currentTime;
-    const target = Cesium.JulianDate.addSeconds(now, APPEND_AHEAD_SEC, new Cesium.JulianDate());
-
-    while (Cesium.JulianDate.lessThan(lastSampledTo, target)) {
-      const next = Cesium.JulianDate.addSeconds(lastSampledTo, PERF.SAMPLE_STEP_SEC, new Cesium.JulianDate());
-      const d = Cesium.JulianDate.toDate(next);
-      const s = propagateLLA(d);
-      if (s) sampledPos.addSample(next, llaToCartesian(s.lat, s.lon, s.altKm));
-      lastSampledTo = next;
-    }
-  }
-
-  /* ===================== STATE CACHE (NO LAG) ===================== */
-  let state = { lat: 0, lon: 0, altKm: 0, speedKmS: 0 };
-  let lastStateMs = 0;
-  const STATE_DT_MS = 1000 / PERF.STATE_HZ;
-
-  function updateStateCache(){
-    if (!satrec) return;
-    const nowMs = performance.now();
-    if (nowMs - lastStateMs < STATE_DT_MS) return;
-    lastStateMs = nowMs;
-
-    const nowDate = Cesium.JulianDate.toDate(viewer.clock.currentTime);
-    const s = propagateLLA(nowDate);
-    if (s) state = s;
-  }
-
-  /* ===================== IMU -> Orientation ===================== */
-  function getImuHPR(){
-    const z = imuZero || { roll: 0, pitch: 0, yaw: 0 };
-    const roll  = (imu.roll  - z.roll)  * IMU_SIGN.roll;
-    const pitch = (imu.pitch - z.pitch) * IMU_SIGN.pitch;
-    const yaw   = (imu.yaw   - z.yaw)   * IMU_SIGN.yaw;
-
-    return {
-      h: Cesium.Math.toRadians(yaw),
-      p: Cesium.Math.toRadians(pitch),
-      r: Cesium.Math.toRadians(roll)
-    };
-  }
-
-  const imuOrientation = new Cesium.CallbackProperty((time) => {
-    const pos = sampledPos.getValue(time, new Cesium.Cartesian3());
-    if (!pos) return Cesium.Quaternion.IDENTITY;
-    const { h, p, r } = getImuHPR();
-    const hpr = new Cesium.HeadingPitchRoll(h, p, r);
-    return Cesium.Transforms.headingPitchRollQuaternion(pos, hpr);
-  }, false);
-
-  /* ===================== SAT ENTITY (GLB + fallback point) ===================== */
-  satEntity = viewer.entities.add({
-    name: "CubeSat",
-    position: sampledPos,
-    orientation: imuOrientation,
-    model: {
-      uri: MODEL_URI,
-      minimumPixelSize: 70,
-      maximumScale: 80000,
-      shadows: Cesium.ShadowMode.DISABLED
-    },
-    point: {
-      pixelSize: 8,
-      color: Cesium.Color.CYAN,
-      outlineColor: Cesium.Color.BLACK,
-      outlineWidth: 2
-    },
-    label: {
-      text: new Cesium.CallbackProperty(() => satName, false),
-      font: "14px system-ui",
-      fillColor: Cesium.Color.WHITE,
-      outlineColor: Cesium.Color.BLACK,
-      outlineWidth: 3,
-      style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-      pixelOffset: new Cesium.Cartesian2(14, -14),
-      distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 5.0e8)
-    },
-    path: {
-      show: true,
-      leadTime: SAMPLE_FUTURE_SEC,
-      trailTime: SAMPLE_PAST_SEC,
-      width: 2,
-      resolution: 1,
-      material: new Cesium.PolylineGlowMaterialProperty({
-        glowPower: 0.18,
-        color: Cesium.Color.CYAN.withAlpha(0.9)
-      })
-    }
-  });
-
-  miniSatEntity = miniViewer.entities.add({
-    position: sampledPos,
-    orientation: imuOrientation,
-    model: {
-      uri: MODEL_URI,
-      minimumPixelSize: 90,
-      maximumScale: 120000,
-      shadows: Cesium.ShadowMode.DISABLED
-    },
-    point: { pixelSize: 8, color: Cesium.Color.CYAN }
-  });
-  miniViewer.trackedEntity = miniSatEntity;
-
-  /* ===================== COVERAGE RING (THROTTLED) ===================== */
-  let covRadiusSmoothM = 0;
-  let cachedRing = [];
-  let lastCoverMs = 0;
-  const COVER_DT_MS = 1000 / PERF.COVER_HZ;
-
-  function destinationLatLon(latDeg, lonDeg, bearingDeg, distanceM){
-    const R = 6378137.0;
-    const φ1 = Cesium.Math.toRadians(latDeg);
-    const λ1 = Cesium.Math.toRadians(lonDeg);
-    const θ  = Cesium.Math.toRadians(bearingDeg);
-    const δ  = distanceM / R;
-
-    const sinφ1 = Math.sin(φ1), cosφ1 = Math.cos(φ1);
-    const sinδ  = Math.sin(δ),  cosδ  = Math.cos(δ);
-
-    const sinφ2 = sinφ1*cosδ + cosφ1*sinδ*Math.cos(θ);
-    const φ2 = Math.asin(Math.min(1, Math.max(-1, sinφ2)));
-
-    const y = Math.sin(θ) * sinδ * cosφ1;
-    const x = cosδ - sinφ1 * Math.sin(φ2);
-    const λ2 = λ1 + Math.atan2(y, x);
-
-    let lat2 = Cesium.Math.toDegrees(φ2);
-    let lon2 = Cesium.Math.toDegrees(λ2);
-
-    lon2 = normLon(lon2);
-    return { lat: lat2, lon: lon2 };
-  }
-
-  function updateCoverageCache(){
-    if (!satrec) { cachedRing = []; return; }
-
-    const nowMs = performance.now();
-    if (nowMs - lastCoverMs < COVER_DT_MS) return;
-    lastCoverMs = nowMs;
-
-    const centerLat = state.lat;
-    const centerLon = normLon(state.lon);
-
-    const rTarget = clamp(coverageRadiusMeters(state.altKm * 1000, MIN_ELEV_DEG), 0, COVER_MAX_M);
-    covRadiusSmoothM += (rTarget - covRadiusSmoothM) * COVER_SMOOTH;
-
-    const pts = [];
-    const step = 360 / COVER_POINTS;
-
-    let prevLon = null;
-    let wrapOffset = 0;
-
-    for (let i = 0; i <= COVER_POINTS; i++) {
-      const brg = i * step;
-      const p = destinationLatLon(centerLat, centerLon, brg, covRadiusSmoothM);
-
-      let lon = p.lon;
-      if (prevLon != null) {
-        const d = lon - prevLon;
-        if (d > 180) wrapOffset -= 360;
-        else if (d < -180) wrapOffset += 360;
-      }
-      prevLon = lon;
-
-      pts.push(Cesium.Cartesian3.fromDegrees(lon + wrapOffset, p.lat, 5.0));
-    }
-    cachedRing = pts;
-  }
-
-  viewer.entities.add({
-    polyline: {
-      positions: new Cesium.CallbackProperty(() => cachedRing, false),
-      width: 2.0,
-      clampToGround: false,
-      arcType: Cesium.ArcType.GEODESIC,
-      material: new Cesium.PolylineGlowMaterialProperty({
-        glowPower: 0.12,
-        color: Cesium.Color.YELLOW.withAlpha(0.75)
-      })
-    }
-  });
-
-  /* ===================== HUD UPDATE ===================== */
-  function updateHud(){
-    utcEl.textContent = nowUTCString();
-    metEl.textContent = formatMET(performance.now() - missionStartMs);
-
-    updateStateCache();
-    updateCoverageCache();
-
-    if (!satrec) {
-      latEl.textContent = lonEl.textContent = altEl.textContent = spdEl.textContent = "—";
-      tleAgeEl.textContent = "—";
-      return;
-    }
-
-    latEl.textContent = state.lat.toFixed(4) + "°";
-    lonEl.textContent = normLon(state.lon).toFixed(4) + "°";
-    altEl.textContent = state.altKm.toFixed(2) + " km";
-    spdEl.textContent = (state.speedKmS * 1000).toFixed(2) + " m/s";
-
-    if (tleReceivedAt) {
-      tleAgeEl.textContent = Math.floor((Date.now() - tleReceivedAt.getTime())/1000) + " s";
-    }
-
-    if (viewer.scene.mode === Cesium.SceneMode.SCENE2D && follow2D) {
-      viewer.camera.setView({
-        destination: Cesium.Cartesian3.fromDegrees(state.lon, state.lat, FOLLOW2D_HEIGHT_M)
-      });
-    }
-
-    layoutMini();
-  }
-
-  viewer.scene.postRender.addEventListener(updateHud);
-  setInterval(appendSamplesAhead, APPEND_EVERY_MS);
-
-  /* ===================== POV ===================== */
-  function setSatPOV(){
-    setActive(btnSat);
-    row2dOpts.style.display = "none";
-    viewer.scene.morphTo3D(0.6);
-    viewer.trackedEntity = satEntity;
-    showMiniView(false);
-    setStatus("Sat POV ✅");
-  }
-
-  function setWorldPOV(){
-    setActive(btnWorld);
-    row2dOpts.style.display = "none";
-    viewer.scene.morphTo3D(0.6);
-    viewer.trackedEntity = satEntity;
-    showMiniView(true);
-
-    viewer.zoomTo(satEntity, new Cesium.HeadingPitchRange(
-      Cesium.Math.toRadians(20),
-      Cesium.Math.toRadians(-35),
-      WORLD_ALT
-    ));
-
-    setStatus("World POV ✅");
-  }
-
-  function fitWhole2DMap(){
-    viewer.camera.flyTo({ destination: Cesium.Rectangle.MAX_VALUE, duration: 0.9 });
-  }
-
-  function set2DPOV(){
-    setActive(btn2d);
-    viewer.trackedEntity = undefined;
-    viewer.scene.morphTo2D(0.8);
-    row2dOpts.style.display = "flex";
-
-    follow2D = false;
-    set2dActive(btn2dZoom);
-    showMiniView(true);
-    setStatus("2D Zoom Out ✅");
-
-    setTimeout(fitWhole2DMap, 250);
-  }
-
-  btn2dFollow.onclick = () => {
-    follow2D = true;
-    set2dActive(btn2dFollow);
-    showMiniView(false);
-    setStatus("2D Trace ✅");
-  };
-
-  btn2dZoom.onclick = () => {
-    follow2D = false;
-    set2dActive(btn2dZoom);
-    showMiniView(true);
-    setStatus("2D Zoom Out ✅");
-    fitWhole2DMap();
-  };
-
-  btnSat.onclick = setSatPOV;
-  btnWorld.onclick = setWorldPOV;
-  btn2d.onclick = set2DPOV;
-
-  setSatPOV();
-  layoutMini();
-
-  /* ===================== PASS PLANNER ===================== */
-  function fmtTime(d){ return d.toISOString().replace("T"," ").replace("Z"," UTC"); }
-
-  function isOverIndia(lat, lon){
-    const L = normLon(lon);
-    return (
-      lat >= INDIA_BBOX.latMin && lat <= INDIA_BBOX.latMax &&
-      L   >= INDIA_BBOX.lonMin && L   <= INDIA_BBOX.lonMax
-    );
-  }
-
-  function lookElevationDeg(date, obsLat, obsLon, obsAltM){
-    if (!satrec) return null;
-    const pv = satellite.propagate(satrec, date);
-    if (!pv || !pv.position) return null;
-
-    const gmst = satellite.gstime(date);
-    const positionEcf = satellite.eciToEcf(pv.position, gmst);
-
-    const observerGd = {
-      latitude: Cesium.Math.toRadians(obsLat),
-      longitude: Cesium.Math.toRadians(obsLon),
-      height: obsAltM / 1000.0
-    };
-
-    const lookAngles = satellite.ecfToLookAngles(observerGd, positionEcf);
-    return Cesium.Math.toDegrees(lookAngles.elevation);
-  }
-
-  function findNextGroundPass(startDate, horizonHours = 24, stepSec = 10, minElevDeg = 10){
-    if (!satrec) return null;
-    const end = new Date(startDate.getTime() + horizonHours * 3600 * 1000);
-
-    let inPass = false;
-    let aos = null, los = null;
-    let maxEl = -999, tMax = null;
-
-    for (let t = new Date(startDate); t <= end; t = new Date(t.getTime() + stepSec*1000)) {
-      const elv = lookElevationDeg(t, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM);
-      if (elv == null) continue;
-
-      const above = elv >= minElevDeg;
-
-      if (!inPass && above) {
-        inPass = true;
-        aos = new Date(t);
-        maxEl = elv; tMax = new Date(t);
+  <!-- ============================================================
+       4K STARFIELD
+       ============================================================ -->
+  <script>
+    (function initStarfield() {
+      const canvas = document.getElementById("starfield");
+      const ctx = canvas.getContext("2d");
+
+      let w, h;
+      let stars = [];
+
+      const STAR_COUNT = 2000;
+      const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      const TEMPS = [
+        "180,200,255",
+        "210,220,255",
+        "245,245,255",
+        "255,248,235",
+        "255,230,200"
+      ];
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = w * DPR;
+        canvas.height = h * DPR;
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       }
 
-      if (inPass) {
-        if (elv > maxEl) { maxEl = elv; tMax = new Date(t); }
-        if (!above) {
-          los = new Date(t);
-          return { aos, los, maxEl, tMax };
+      function seed() {
+        stars = [];
+        for (let i = 0; i < STAR_COUNT; i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 1.1 + 0.15,
+            baseAlpha: Math.random() * 0.5 + 0.1,
+            speed: Math.random() * 0.002 + 0.0006,
+            phase: Math.random() * Math.PI * 2,
+            drift: Math.random() * 0.01 + 0.002,
+            color: TEMPS[Math.floor(Math.random() * TEMPS.length)]
+          });
         }
       }
-    }
-    return null;
-  }
 
-  function findNextIndiaOverflight(startDate, horizonHours = 24, stepSec = 20){
-    if (!satrec) return null;
+      let lastTime = 0;
 
-    const end = new Date(startDate.getTime() + horizonHours * 3600 * 1000);
-    let inside = false;
-    let enter = null, exit = null;
+      function frame(time) {
+        const dt = time - lastTime;
+        lastTime = time;
 
-    for (let t = new Date(startDate); t <= end; t = new Date(t.getTime() + stepSec*1000)) {
-      const s = propagateLLA(t);
-      if (!s) continue;
+        ctx.clearRect(0, 0, w, h);
 
-      const isIn = isOverIndia(s.lat, s.lon);
+        for (const s of stars) {
+          s.phase += s.speed * dt;
+          const twinkle = Math.sin(s.phase) * 0.3 + 0.7;
+          const alpha = s.baseAlpha * twinkle;
 
-      if (!inside && isIn) { inside = true; enter = new Date(t); }
-      if (inside && !isIn) { exit = new Date(t); return { enter, exit }; }
-    }
-    return null;
-  }
+          /* Slow upward drift */
+          s.y -= s.drift * dt * 0.05;
+          if (s.y < -1) {
+            s.y = h + 1;
+            s.x = Math.random() * w;
+          }
 
-  function passRow(label, value){
-    const safe = (s)=>String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
-    return `
-      <div class="passRow">
-        <div class="passK">${safe(label)}</div>
-        <div class="passV">${safe(value)}</div>
-      </div>`;
-  }
+          /* Glow halo for brighter stars */
+          if (s.r > 0.8 && alpha > 0.25) {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r * 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(" + s.color + "," + (alpha * 0.08) + ")";
+            ctx.fill();
+          }
 
-  async function showPassPlanner(){
-    if (!satrec) {
-      openModalHtml(`
-        <div class="passBlock">
-          ${passRow("NO T_attachment", "No TLE loaded yet")}
-          ${passRow("PUBLISH", TOPIC_TLE)}
-        </div>
-      `);
-      return;
-    }
+          /* Star dot */
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(" + s.color + "," + alpha + ")";
+          ctx.fill();
+        }
 
-    openModalHtml(`<div class="passBlock">${passRow("STATUS", "Computing next passes…")}</div>`);
+        requestAnimationFrame(frame);
+      }
 
-    const now = new Date();
-    const pass = findNextGroundPass(now, 24, 10, 10);
-    const india = findNextIndiaOverflight(now, 24, 20);
+      resize();
+      seed();
+      requestAnimationFrame(frame);
+      window.addEventListener("resize", function () { resize(); seed(); });
+    })();
+  </script>
 
-    let html = `<div class="passBlock">`;
-    html += passRow("NEXT GS PASS (AOS)", pass ? pass.aos.toISOString() : "—");
-    html += passRow("LOS", pass ? pass.los.toISOString() : "—");
-    if (pass){
-      const durSec = Math.max(0, Math.floor((pass.los - pass.aos)/1000));
-      const mm = Math.floor(durSec/60), ss = durSec%60;
-      html += passRow("DURATION", `${mm}m ${ss}s`);
-      html += passRow("MAX ELEVATION", `${pass.maxEl.toFixed(1)}°`);
-      html += passRow("MAX ELEV TIME", pass.tMax.toISOString());
-    } else {
-      html += passRow("DURATION", "—");
-      html += passRow("MAX ELEVATION", "—");
-      html += passRow("MAX ELEV TIME", "—");
-    }
-    html += `</div>`;
+  <!-- ============================================================
+       MAIN APPLICATION ENGINE
+       ============================================================ -->
+  <script>
+    (async function main() {
+      "use strict";
 
-    html += `<div class="passSep"></div>`;
+      /* ===========================================================
+         CONFIGURATION
+         =========================================================== */
+      const MODEL_URI = "./assets/CubeSat.glb";
 
-    html += `<div class="passBlock">`;
-    html += passRow("NEXT INDIA PASS (AOS)", india ? india.enter.toISOString() : "—");
-    html += passRow("LOS", india ? india.exit.toISOString() : "—");
-    if (india){
-      const durSec = Math.max(0, Math.floor((india.exit - india.enter)/1000));
-      const mm = Math.floor(durSec/60), ss = durSec%60;
-      html += passRow("DURATION", `${mm}m ${ss}s`);
-    } else {
-      html += passRow("DURATION", "—");
-    }
-    html += `</div>`;
+      const PERF = {
+        STATE_HZ: 25,
+        COVER_HZ: 8,
+        SAMPLE_STEP_SEC: 5,
+        ENABLE_LIGHTING: true,
+        MAX_SSE: 2.0,
+        TILE_CACHE: 600,
+        FXAA: true
+      };
 
-    openModalHtml(html);
-  }
+      /* MQTT broker */
+      const MQTT_HOST = "4bde42256ac0461d872447cc72b1a99f.s1.eu.hivemq.cloud";
+      const MQTT_WS_PORT = 8884;
+      const MQTT_WSS_URL = "wss://" + MQTT_HOST + ":" + MQTT_WS_PORT + "/mqtt";
+      const MQTT_USERNAME = "hivemq.webclient.1768060269881";
+      const MQTT_PASSWORD = "#BFa@Eeg<f,h86d9D4CA";
+      const TOPIC_TLE = "cubesat/tle";
+      const TOPIC_IMU = "cubesat/attitude";
 
-  viewer.homeButton.viewModel.command.beforeExecute.addEventListener((e) => {
-    e.cancel = true;
-    viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(GROUND_STATION.lon, GROUND_STATION.lat, 2.2e6),
-      duration: 0.9
-    });
-    setTimeout(showPassPlanner, 250);
-  });
+      /* Camera presets */
+      const INDIA_HOME = { lon: 78.9629, lat: 20.5937, height: 8.0e6 };
+      const WORLD_ALT = 3.2e7;
 
-  /* ===================== APPLY TLE ===================== */
-  function setTLE(name, l1, l2){
-    satName = name || "SAT";
-    tleReceivedAt = new Date();
-    satrec = satellite.twoline2satrec(l1, l2);
+      /* Ground station */
+      const GROUND_STATION = { name: "ground_station", lat: 13.0037, lon: 80.2041, altM: 12 };
+      const INDIA_BBOX = { latMin: 6.0, latMax: 37.5, lonMin: 68.0, lonMax: 98.0 };
 
-    tleBox.textContent = `${satName}\n${l1}\n${l2}`;
-    setStatus("TLE Loaded");
+      /* Orbit sampling */
+      const SAMPLE_PAST_SEC = 70 * 60;
+      const SAMPLE_FUTURE_SEC = 70 * 60;
+      const APPEND_AHEAD_SEC = 240;
+      const APPEND_EVERY_MS = 250;
 
-    seedSamples(new Date());
-    updateStateCache();
+      /* Coverage */
+      const MIN_ELEV_DEG = 10;
+      const COVER_SMOOTH = 0.14;
+      const COVER_POINTS = 96;
+      const COVER_MAX_M = 6500000;
 
-    if (btnWorld.classList.contains("active")) setWorldPOV();
-    else if (btn2d.classList.contains("active")) set2DPOV();
-    else setSatPOV();
-  }
+      /* IMU state */
+      const imu = { roll: 0, pitch: 0, yaw: 0 };
+      const IMU_SIGN = { roll: 1, pitch: 1, yaw: 1 };
+      let imuZero = null;
 
-  /* ===================== MQTT ===================== */
-  setStatus("Connecting Data Ing…");
-  mqEl.textContent = "Connecting…";
-  setLive("RECONNECT");
+      /* 2D follow mode */
+      let follow2D = false;
+      const FOLLOW2D_HEIGHT_M = 1.8e6;
 
-  console.log("[MQTT] connecting:", MQTT_WSS_URL);
+      /* Timing */
+      const missionStartMs = performance.now();
+      let orbitPeriodMin = 0;
+      let orbitProgressAngle = 0;
 
-  const mqttClient = mqtt.connect(MQTT_WSS_URL, {
-    clientId: "cubesat-tracker-" + Math.random().toString(16).slice(2),
-    username: MQTT_USERNAME,
-    password: MQTT_PASSWORD,
-    protocol: "wss",
-    keepalive: 30,
-    reconnectPeriod: 2000,
-    connectTimeout: 20000,
-    clean: true,
-    resubscribe: true
-  });
 
-  mqttClient.on("connect", () => {
-    mqEl.textContent = "LIVE";
-    setStatus("TLE " + (satrec ? "Loaded" : "Waiting"));
-    setLive("LIVE");
+      /* ===========================================================
+         UTILITIES
+         =========================================================== */
+      function clamp(n, lo, hi) {
+        return Math.max(lo, Math.min(hi, n));
+      }
 
-    mqttClient.subscribe(TOPIC_TLE, { qos: 1 }, (err) => { if (err) setStatus("Subscribe TLE error ❌"); });
-    mqttClient.subscribe(TOPIC_IMU, { qos: 0 }, (err) => { if (err) setStatus("Subscribe IMU error ❌"); });
-  });
+      function normLon(lon) {
+        let L = lon;
+        while (L > 180) L -= 360;
+        while (L < -180) L += 360;
+        return L;
+      }
 
-  mqttClient.on("message", (topic, payload) => {
-    const msg = payload.toString();
+      const DPR = clamp(window.devicePixelRatio || 1, 1, 2);
+      const RES_SCALE = clamp(DPR * 1.2, 1, 2);
 
-    if (topic === TOPIC_TLE) {
-      const tle = parseTLEMessage(msg);
-      if (!tle) { setStatus("Bad TLE format ❌"); return; }
-      setTLE(tle.name, tle.l1, tle.l2);
-      return;
-    }
 
-    if (topic === TOPIC_IMU) {
-      try {
-        const data = JSON.parse(msg);
-        const r = Number(data.roll  ?? data.Roll  ?? data.roll_deg  ?? data.rollDeg);
-        const p = Number(data.pitch ?? data.Pitch ?? data.pitch_deg ?? data.pitchDeg);
-        const y = Number(data.yaw   ?? data.Yaw   ?? data.yaw_deg   ?? data.yawDeg);
+      /* ===========================================================
+         DOM REFERENCES
+         =========================================================== */
+      var $ = function (id) { return document.getElementById(id); };
 
-        if (!Number.isNaN(r)) imu.roll = r;
-        if (!Number.isNaN(p)) imu.pitch = p;
-        if (!Number.isNaN(y)) imu.yaw = y;
+      var btnSat = $("btnSat");
+      var btnWorld = $("btnWorld");
+      var btn2d = $("btn2d");
+      var row2dOpts = $("row2dOpts");
+      var btn2dFollow = $("btn2dFollow");
+      var btn2dZoom = $("btn2dZoom");
+      var liveDot = $("live-dot");
+      var liveTxt = $("live-text");
+      var modal = $("modal");
+      var modalBody = $("modal-body");
+      var modalClose = $("modal-close");
+      var sfCanvas = $("starfield");
 
-        if (!imuZero) imuZero = { roll: imu.roll, pitch: imu.pitch, yaw: imu.yaw };
-      } catch {}
-    }
-  });
 
-  mqttClient.on("reconnect", () => {
-    mqEl.textContent = "RECONNECT";
-    setStatus("Data Ing reconnecting…");
-    setLive("RECONNECT");
-  });
+      /* ===========================================================
+         HUD HELPERS
+         =========================================================== */
+      function setStatus(s) {
+        $("bottom-status").textContent = s;
+      }
 
-  mqttClient.on("close", () => {
-    mqEl.textContent = "OFFLINE";
-    setStatus("Data Ing disconnected");
-    setLive("OFFLINE");
-  });
+      function formatMET(ms) {
+        var s = Math.max(0, Math.floor(ms / 1000));
+        var hh = String(Math.floor(s / 3600)).padStart(2, "0");
+        var mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+        var ss = String(s % 60).padStart(2, "0");
+        return hh + ":" + mm + ":" + ss;
+      }
 
-  mqttClient.on("offline", () => {
-    mqEl.textContent = "OFFLINE";
-    setStatus("Data Ing offline");
-    setLive("OFFLINE");
-  });
+      function showAlert(msg) {
+        var el = $("alert-strip");
+        el.textContent = msg;
+        el.style.display = "block";
+        el.style.animation = "none";
+        void el.offsetWidth;
+        el.style.animation = "fadeinout 4s forwards";
+        setTimeout(function () { el.style.display = "none"; }, 4200);
+      }
 
-  mqttClient.on("error", (e) => {
-    console.log("[MQTT] ERROR", e);
-    mqEl.textContent = "ERROR";
-    setStatus("Data Ing error ❌");
-    setLive("OFFLINE");
-  });
-})();
-</script>
+      function setLive(mode) {
+        liveTxt.textContent = mode;
+        var styles = {
+          LIVE:      { bg: "var(--green)", sh: "0 0 12px var(--green)" },
+          RECONNECT: { bg: "var(--amber)", sh: "0 0 12px var(--amber)" },
+          OFFLINE:   { bg: "var(--red)",   sh: "0 0 12px var(--red)" },
+          BOOT:      { bg: "rgba(255,255,255,0.25)", sh: "0 0 8px rgba(255,255,255,0.12)" }
+        };
+        var s = styles[mode] || styles.BOOT;
+        liveDot.style.background = s.bg;
+        liveDot.style.boxShadow = s.sh;
+      }
+
+      setLive("BOOT");
+
+      function setActive(btn) {
+        [btnSat, btnWorld, btn2d].forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        $("pov-badge").textContent = btn.textContent + " POV";
+      }
+
+      function set2dActive(btn) {
+        [btn2dFollow, btn2dZoom].forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+      }
+
+      function showStars(on) {
+        sfCanvas.style.opacity = on ? "1" : "0";
+      }
+
+      /* Modal */
+      function openModalHtml(html) {
+        modalBody.innerHTML = html;
+        modal.style.display = "flex";
+      }
+
+      function closeModal() {
+        modal.style.display = "none";
+      }
+
+      modalClose.onclick = closeModal;
+      modal.onclick = function (e) { if (e.target === modal) closeModal(); };
+
+
+      /* ===========================================================
+         CESIUM VIEWER
+         =========================================================== */
+      var viewer = new Cesium.Viewer("cesiumContainer", {
+        animation: false,
+        timeline: false,
+        baseLayerPicker: false,
+        sceneModePicker: false,
+        geocoder: false,
+        navigationHelpButton: false,
+        fullscreenButton: false,
+        infoBox: false,
+        selectionIndicator: false,
+        homeButton: true,
+        requestRenderMode: false
+      });
+
+      viewer.scene.backgroundColor = Cesium.Color.TRANSPARENT;
+      viewer.scene.skyBox = undefined;
+      viewer.scene.skyAtmosphere.show = false;
+      viewer.scene.canvas.style.background = "transparent";
+
+      viewer.resolutionScale = RES_SCALE;
+      viewer.scene.postProcessStages.fxaa.enabled = !!PERF.FXAA;
+
+      viewer.scene.globe.maximumScreenSpaceError = PERF.MAX_SSE;
+      viewer.scene.globe.tileCacheSize = PERF.TILE_CACHE;
+      viewer.scene.globe.enableLighting = !!PERF.ENABLE_LIGHTING;
+      viewer.scene.globe.depthTestAgainstTerrain = false;
+      viewer.scene.globe.showGroundAtmosphere = false;
+      viewer.scene.fog.enabled = false;
+      viewer.scene.shadowMap.enabled = false;
+
+      /* Auto-hide stars on morph to 2D */
+      viewer.scene.morphComplete.addEventListener(function () {
+        if (viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
+          showStars(false);
+        } else {
+          showStars(true);
+        }
+      });
+
+      viewer.camera.setView({
+        destination: Cesium.Cartesian3.fromDegrees(INDIA_HOME.lon, INDIA_HOME.lat, INDIA_HOME.height)
+      });
+
+      viewer.clock.clockRange = Cesium.ClockRange.UNBOUNDED;
+      viewer.clock.multiplier = 1;
+      viewer.clock.shouldAnimate = true;
+      viewer.clock.clockStep = Cesium.ClockStep.SYSTEM_CLOCK_MULTIPLIER;
+
+
+      /* ===========================================================
+         GROUND STATION ENTITY
+         =========================================================== */
+      var gsPos = new Cesium.CallbackProperty(function () {
+        return Cesium.Cartesian3.fromDegrees(GROUND_STATION.lon, GROUND_STATION.lat, 0);
+      }, false);
+
+      var gsHR = new Cesium.CallbackProperty(function () {
+        return viewer.scene.mode === Cesium.SceneMode.SCENE3D
+          ? Cesium.HeightReference.CLAMP_TO_GROUND
+          : Cesium.HeightReference.NONE;
+      }, false);
+
+      var gsSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+        + '<circle cx="32" cy="32" r="10" fill="rgba(255,255,255,0.9)"/>'
+        + '<circle cx="32" cy="32" r="18" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2.5"/>'
+        + '<circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>'
+        + '</svg>';
+
+      viewer.entities.add({
+        name: GROUND_STATION.name,
+        position: gsPos,
+        billboard: {
+          image: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(gsSvg),
+          width: 28,
+          height: 28,
+          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+          heightReference: gsHR,
+          disableDepthTestDistance: 200000
+        },
+        label: {
+          text: GROUND_STATION.name,
+          font: "13px 'Outfit', system-ui",
+          fillColor: Cesium.Color.WHITE,
+          outlineColor: Cesium.Color.BLACK,
+          outlineWidth: 3,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+          heightReference: gsHR,
+          pixelOffset: new Cesium.Cartesian2(0, -34),
+          disableDepthTestDistance: 200000
+        }
+      });
+
+
+      /* ===========================================================
+         SGP4 ORBIT PROPAGATION
+         =========================================================== */
+      var satName = "CubeSat";
+      var satrec = null;
+      var tleReceivedAt = null;
+
+      function parseTLE(msg) {
+        try {
+          var j = JSON.parse(msg);
+          if (j && j.line1 && j.line2) {
+            return { name: j.name || "SAT", l1: j.line1.trim(), l2: j.line2.trim() };
+          }
+        } catch (e) { /* not JSON */ }
+
+        var lines = String(msg).split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+        if (lines.length >= 3) return { name: lines[0], l1: lines[1], l2: lines[2] };
+        if (lines.length >= 2) return { name: "SAT", l1: lines[0], l2: lines[1] };
+        return null;
+      }
+
+      function propagateLLA(date) {
+        if (!satrec) return null;
+
+        var pv = satellite.propagate(satrec, date);
+        if (!pv || !pv.position || !pv.velocity) return null;
+
+        var gmst = satellite.gstime(date);
+        var gd = satellite.eciToGeodetic(pv.position, gmst);
+        var v = pv.velocity;
+
+        return {
+          lat: Cesium.Math.toDegrees(gd.latitude),
+          lon: Cesium.Math.toDegrees(gd.longitude),
+          altKm: gd.height,
+          speedKmS: Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+        };
+      }
+
+      function llaToCart(lat, lon, altKm) {
+        return Cesium.Cartesian3.fromDegrees(lon, lat, altKm * 1000);
+      }
+
+      function coverageRadM(altM, minEl) {
+        var R = 6378137;
+        var h = Math.max(0, altM);
+        var e = Cesium.Math.toRadians(minEl);
+        var term = (R / (R + h)) * Math.cos(e);
+        return Math.max(0, R * (Math.acos(Math.min(1, Math.max(-1, term))) - e));
+      }
+
+      function lookElevDeg(date, oLat, oLon, oAlt) {
+        if (!satrec) return null;
+        var pv = satellite.propagate(satrec, date);
+        if (!pv || !pv.position) return null;
+
+        var gmst = satellite.gstime(date);
+        var ecf = satellite.eciToEcf(pv.position, gmst);
+        var obs = {
+          latitude: Cesium.Math.toRadians(oLat),
+          longitude: Cesium.Math.toRadians(oLon),
+          height: oAlt / 1000
+        };
+
+        return Cesium.Math.toDegrees(satellite.ecfToLookAngles(obs, ecf).elevation);
+      }
+
+      function lookRangKm(date, oLat, oLon, oAlt) {
+        if (!satrec) return null;
+        var pv = satellite.propagate(satrec, date);
+        if (!pv || !pv.position) return null;
+
+        var gmst = satellite.gstime(date);
+        var ecf = satellite.eciToEcf(pv.position, gmst);
+        var obs = {
+          latitude: Cesium.Math.toRadians(oLat),
+          longitude: Cesium.Math.toRadians(oLon),
+          height: oAlt / 1000
+        };
+
+        return satellite.ecfToLookAngles(obs, ecf).rangeSat;
+      }
+
+
+      /* ===========================================================
+         SAMPLED POSITION PROPERTY
+         =========================================================== */
+      var sampledPos = new Cesium.SampledPositionProperty();
+      sampledPos.setInterpolationOptions({
+        interpolationDegree: 2,
+        interpolationAlgorithm: Cesium.HermitePolynomialApproximation
+      });
+
+      var lastSampledTo = null;
+      var satEntity = null;
+
+      function clearSamples() {
+        sampledPos = new Cesium.SampledPositionProperty();
+        sampledPos.setInterpolationOptions({
+          interpolationDegree: 2,
+          interpolationAlgorithm: Cesium.HermitePolynomialApproximation
+        });
+        if (satEntity) satEntity.position = sampledPos;
+      }
+
+      function syncClocks(cd) {
+        var center = Cesium.JulianDate.fromDate(cd);
+        viewer.clock.currentTime = center.clone();
+        viewer.clock.startTime = Cesium.JulianDate.addSeconds(center, -SAMPLE_PAST_SEC, new Cesium.JulianDate());
+        viewer.clock.stopTime = Cesium.JulianDate.addSeconds(center, SAMPLE_FUTURE_SEC, new Cesium.JulianDate());
+        viewer.clock.clockRange = Cesium.ClockRange.UNBOUNDED;
+        viewer.clock.shouldAnimate = true;
+      }
+
+      function seedSamples(cd) {
+        clearSamples();
+        lastSampledTo = null;
+        syncClocks(cd);
+
+        var center = Cesium.JulianDate.fromDate(cd);
+
+        for (var t = -SAMPLE_PAST_SEC; t <= SAMPLE_FUTURE_SEC; t += PERF.SAMPLE_STEP_SEC) {
+          var d = new Date(cd.getTime() + t * 1000);
+          var s = propagateLLA(d);
+          if (!s) continue;
+
+          var jt = Cesium.JulianDate.addSeconds(center, t, new Cesium.JulianDate());
+          sampledPos.addSample(jt, llaToCart(s.lat, s.lon, s.altKm));
+          lastSampledTo = jt;
+        }
+      }
+
+      function appendSamplesAhead() {
+        if (!satrec || !lastSampledTo) return;
+
+        var target = Cesium.JulianDate.addSeconds(
+          viewer.clock.currentTime, APPEND_AHEAD_SEC, new Cesium.JulianDate()
+        );
+
+        while (Cesium.JulianDate.lessThan(lastSampledTo, target)) {
+          var next = Cesium.JulianDate.addSeconds(lastSampledTo, PERF.SAMPLE_STEP_SEC, new Cesium.JulianDate());
+          var d = Cesium.JulianDate.toDate(next);
+          var s = propagateLLA(d);
+          if (s) sampledPos.addSample(next, llaToCart(s.lat, s.lon, s.altKm));
+          lastSampledTo = next;
+        }
+      }
+
+
+      /* ===========================================================
+         STATE CACHE (throttled for performance)
+         =========================================================== */
+      var state = { lat: 0, lon: 0, altKm: 0, speedKmS: 0 };
+      var lastStateMs = 0;
+      var STATE_DT = 1000 / PERF.STATE_HZ;
+
+      function updateStateCache() {
+        if (!satrec) return;
+        var now = performance.now();
+        if (now - lastStateMs < STATE_DT) return;
+        lastStateMs = now;
+
+        var s = propagateLLA(Cesium.JulianDate.toDate(viewer.clock.currentTime));
+        if (s) state = s;
+      }
+
+
+      /* ===========================================================
+         IMU ORIENTATION
+         =========================================================== */
+      function getImuHPR() {
+        var z = imuZero || { roll: 0, pitch: 0, yaw: 0 };
+        return {
+          h: Cesium.Math.toRadians((imu.yaw - z.yaw) * IMU_SIGN.yaw),
+          p: Cesium.Math.toRadians((imu.pitch - z.pitch) * IMU_SIGN.pitch),
+          r: Cesium.Math.toRadians((imu.roll - z.roll) * IMU_SIGN.roll)
+        };
+      }
+
+      var imuOrientation = new Cesium.CallbackProperty(function (time) {
+        var pos = sampledPos.getValue(time, new Cesium.Cartesian3());
+        if (!pos) return Cesium.Quaternion.IDENTITY;
+
+        var hpr = getImuHPR();
+        return Cesium.Transforms.headingPitchRollQuaternion(
+          pos,
+          new Cesium.HeadingPitchRoll(hpr.h, hpr.p, hpr.r)
+        );
+      }, false);
+
+
+      /* ===========================================================
+         SAT ENTITY
+         =========================================================== */
+      satEntity = viewer.entities.add({
+        name: "CubeSat",
+        position: sampledPos,
+        orientation: imuOrientation,
+        model: {
+          uri: MODEL_URI,
+          minimumPixelSize: 70,
+          maximumScale: 80000,
+          shadows: Cesium.ShadowMode.DISABLED
+        },
+        point: {
+          pixelSize: 9,
+          color: Cesium.Color.WHITE,
+          outlineColor: Cesium.Color.BLACK,
+          outlineWidth: 2
+        },
+        label: {
+          text: new Cesium.CallbackProperty(function () { return satName; }, false),
+          font: "14px 'Outfit', system-ui",
+          fillColor: Cesium.Color.WHITE,
+          outlineColor: Cesium.Color.BLACK,
+          outlineWidth: 3,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          pixelOffset: new Cesium.Cartesian2(14, -14),
+          distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 5e8)
+        },
+        path: {
+          show: true,
+          leadTime: SAMPLE_FUTURE_SEC,
+          trailTime: SAMPLE_PAST_SEC,
+          width: 2.2,
+          resolution: 1,
+          material: new Cesium.PolylineGlowMaterialProperty({
+            glowPower: 0.18,
+            color: Cesium.Color.WHITE.withAlpha(0.75)
+          })
+        }
+      });
+
+
+      /* ===========================================================
+         GS ↔ SAT LINE (visible only when in view)
+         =========================================================== */
+      viewer.entities.add({
+        polyline: {
+          positions: new Cesium.CallbackProperty(function () {
+            if (!satrec) return [];
+
+            var d = Cesium.JulianDate.toDate(viewer.clock.currentTime);
+            var elv = lookElevDeg(d, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM);
+
+            if (elv != null && elv > 0) {
+              return [
+                Cesium.Cartesian3.fromDegrees(GROUND_STATION.lon, GROUND_STATION.lat, GROUND_STATION.altM),
+                llaToCart(state.lat, normLon(state.lon), state.altKm)
+              ];
+            }
+            return [];
+          }, false),
+          width: 1.5,
+          material: new Cesium.PolylineGlowMaterialProperty({
+            glowPower: 0.2,
+            color: Cesium.Color.fromCssColorString("rgba(52,211,153,0.7)")
+          }),
+          arcType: Cesium.ArcType.NONE
+        }
+      });
+
+
+      /* ===========================================================
+         COVERAGE RING (throttled)
+         =========================================================== */
+      var covRadiusSmoothM = 0;
+      var cachedRing = [];
+      var lastCoverMs = 0;
+      var COVER_DT = 1000 / PERF.COVER_HZ;
+
+      function destLL(lat, lon, brg, dist) {
+        var R = 6378137;
+        var p1 = Cesium.Math.toRadians(lat);
+        var l1 = Cesium.Math.toRadians(lon);
+        var th = Cesium.Math.toRadians(brg);
+        var d = dist / R;
+
+        var sp2 = Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(th);
+        var p2 = Math.asin(Math.min(1, Math.max(-1, sp2)));
+        var y = Math.sin(th) * Math.sin(d) * Math.cos(p1);
+        var x = Math.cos(d) - Math.sin(p1) * Math.sin(p2);
+
+        return {
+          lat: Cesium.Math.toDegrees(p2),
+          lon: normLon(Cesium.Math.toDegrees(l1 + Math.atan2(y, x)))
+        };
+      }
+
+      function updateCovCache() {
+        if (!satrec) { cachedRing = []; return; }
+
+        var now = performance.now();
+        if (now - lastCoverMs < COVER_DT) return;
+        lastCoverMs = now;
+
+        var rT = clamp(coverageRadM(state.altKm * 1000, MIN_ELEV_DEG), 0, COVER_MAX_M);
+        covRadiusSmoothM += (rT - covRadiusSmoothM) * COVER_SMOOTH;
+
+        var pts = [];
+        var step = 360 / COVER_POINTS;
+        var prevLon = null;
+        var wrapOffset = 0;
+
+        for (var i = 0; i <= COVER_POINTS; i++) {
+          var p = destLL(state.lat, normLon(state.lon), i * step, covRadiusSmoothM);
+          var lon = p.lon;
+
+          if (prevLon != null) {
+            var d = lon - prevLon;
+            if (d > 180) wrapOffset -= 360;
+            else if (d < -180) wrapOffset += 360;
+          }
+          prevLon = lon;
+          pts.push(Cesium.Cartesian3.fromDegrees(lon + wrapOffset, p.lat, 5));
+        }
+
+        cachedRing = pts;
+      }
+
+      viewer.entities.add({
+        polyline: {
+          positions: new Cesium.CallbackProperty(function () { return cachedRing; }, false),
+          width: 2,
+          clampToGround: false,
+          arcType: Cesium.ArcType.GEODESIC,
+          material: new Cesium.PolylineGlowMaterialProperty({
+            glowPower: 0.12,
+            color: Cesium.Color.fromCssColorString("rgba(255,255,255,0.45)")
+          })
+        }
+      });
+
+
+      /* ===========================================================
+         ORBIT ARC CANVAS
+         =========================================================== */
+      var arcCanvas = $("orbit-arc-canvas");
+      var arcCtx = arcCanvas.getContext("2d");
+
+      function drawOrbitArc() {
+        var W = arcCanvas.width;
+        var H = arcCanvas.height;
+        arcCtx.clearRect(0, 0, W, H);
+
+        var cx = W / 2;
+        var cy = H / 2 + 12;
+        var rx = W * 0.44;
+        var ry = H * 0.38;
+
+        /* Background ellipse */
+        arcCtx.beginPath();
+        arcCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        arcCtx.strokeStyle = "rgba(255,255,255,0.08)";
+        arcCtx.lineWidth = 8;
+        arcCtx.stroke();
+
+        /* Progress arc */
+        var pct = orbitPeriodMin > 0 ? (orbitProgressAngle % (Math.PI * 2)) : 0;
+        var grad = arcCtx.createLinearGradient(cx - rx, cy, cx + rx, cy);
+        grad.addColorStop(0, "rgba(255,255,255,0.85)");
+        grad.addColorStop(1, "rgba(255,255,255,0.30)");
+
+        arcCtx.beginPath();
+        arcCtx.ellipse(cx, cy, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + pct);
+        arcCtx.strokeStyle = grad;
+        arcCtx.lineWidth = 3;
+        arcCtx.stroke();
+
+        /* Position dot */
+        var da = -Math.PI / 2 + pct;
+        var dx = cx + rx * Math.cos(da);
+        var dy = cy + ry * Math.sin(da);
+
+        arcCtx.beginPath();
+        arcCtx.arc(dx, dy, 5, 0, Math.PI * 2);
+        arcCtx.fillStyle = "rgba(255,255,255,0.92)";
+        arcCtx.shadowColor = "rgba(255,255,255,0.6)";
+        arcCtx.shadowBlur = 10;
+        arcCtx.fill();
+        arcCtx.shadowBlur = 0;
+
+        /* Earth dot */
+        arcCtx.beginPath();
+        arcCtx.arc(cx, cy, 6, 0, Math.PI * 2);
+        var eg = arcCtx.createRadialGradient(cx, cy, 1, cx, cy, 6);
+        eg.addColorStop(0, "rgba(80,150,255,0.9)");
+        eg.addColorStop(1, "rgba(30,80,180,0.6)");
+        arcCtx.fillStyle = eg;
+        arcCtx.fill();
+
+        /* Label */
+        arcCtx.fillStyle = "rgba(255,255,255,0.40)";
+        arcCtx.font = "9px 'JetBrains Mono', monospace";
+        arcCtx.textAlign = "center";
+        arcCtx.fillText(
+          orbitPeriodMin > 0 ? orbitPeriodMin.toFixed(1) + " min orbit" : "—",
+          cx, 14
+        );
+      }
+
+
+      /* ===========================================================
+         POLAR PLOT CANVAS
+         =========================================================== */
+      var polarCanvas = $("polar-canvas");
+      var polarCtx = polarCanvas.getContext("2d");
+      var polarTrack = [];
+
+      function drawPolarPlot() {
+        var W = polarCanvas.width;
+        var H = polarCanvas.height;
+        polarCtx.clearRect(0, 0, W, H);
+
+        var cx = W / 2;
+        var cy = H / 2;
+        var maxR = Math.min(cx, cy) - 14;
+
+        /* Elevation rings */
+        [0, 30, 60, 90].forEach(function (el, i) {
+          var r = maxR * (1 - el / 90);
+          polarCtx.beginPath();
+          polarCtx.arc(cx, cy, r, 0, Math.PI * 2);
+          polarCtx.strokeStyle = i === 0 ? "rgba(255,255,255,0.20)" : "rgba(255,255,255,0.08)";
+          polarCtx.lineWidth = 1;
+          polarCtx.stroke();
+
+          if (el > 0) {
+            polarCtx.fillStyle = "rgba(255,255,255,0.28)";
+            polarCtx.font = "8px 'JetBrains Mono', monospace";
+            polarCtx.textAlign = "center";
+            polarCtx.fillText(el + "°", cx, cy - r + 10);
+          }
+        });
+
+        /* Cardinal directions */
+        ["N", "E", "S", "W"].forEach(function (dir, i) {
+          var a = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][i];
+          polarCtx.beginPath();
+          polarCtx.moveTo(cx, cy);
+          polarCtx.lineTo(cx + maxR * Math.cos(a), cy + maxR * Math.sin(a));
+          polarCtx.strokeStyle = "rgba(255,255,255,0.08)";
+          polarCtx.lineWidth = 1;
+          polarCtx.stroke();
+
+          polarCtx.fillStyle = "rgba(255,255,255,0.40)";
+          polarCtx.font = "9px 'JetBrains Mono', monospace";
+          polarCtx.textAlign = "center";
+          polarCtx.fillText(dir, cx + (maxR + 10) * Math.cos(a), cy + (maxR + 10) * Math.sin(a) + 3);
+        });
+
+        /* Min elevation ring */
+        var minR = maxR * (1 - MIN_ELEV_DEG / 90);
+        polarCtx.beginPath();
+        polarCtx.arc(cx, cy, minR, 0, Math.PI * 2);
+        polarCtx.strokeStyle = "rgba(251,191,36,0.30)";
+        polarCtx.lineWidth = 1.5;
+        polarCtx.setLineDash([4, 4]);
+        polarCtx.stroke();
+        polarCtx.setLineDash([]);
+
+        /* Track history */
+        if (polarTrack.length > 1) {
+          polarCtx.beginPath();
+          polarTrack.forEach(function (pt, i) {
+            var r = maxR * (1 - pt.elev / 90);
+            var az = Cesium.Math.toRadians(pt.az) - Math.PI / 2;
+            var x = cx + r * Math.cos(az);
+            var y = cy + r * Math.sin(az);
+            if (i === 0) polarCtx.moveTo(x, y);
+            else polarCtx.lineTo(x, y);
+          });
+          polarCtx.strokeStyle = "rgba(255,255,255,0.38)";
+          polarCtx.lineWidth = 1.5;
+          polarCtx.stroke();
+        }
+
+        /* Current sat position */
+        if (satrec) {
+          var d = Cesium.JulianDate.toDate(viewer.clock.currentTime);
+          var pv = satellite.propagate(satrec, d);
+
+          if (pv && pv.position) {
+            var gmst = satellite.gstime(d);
+            var ecf = satellite.eciToEcf(pv.position, gmst);
+            var obs = {
+              latitude: Cesium.Math.toRadians(GROUND_STATION.lat),
+              longitude: Cesium.Math.toRadians(GROUND_STATION.lon),
+              height: GROUND_STATION.altM / 1000
+            };
+            var la = satellite.ecfToLookAngles(obs, ecf);
+            var elev = Cesium.Math.toDegrees(la.elevation);
+            var az = Cesium.Math.toDegrees(la.azimuth);
+
+            if (elev > -10) {
+              var r = maxR * (1 - Math.max(0, elev) / 90);
+              var a = Cesium.Math.toRadians(az) - Math.PI / 2;
+              var px = cx + r * Math.cos(a);
+              var py = cy + r * Math.sin(a);
+
+              polarCtx.beginPath();
+              polarCtx.arc(px, py, 5, 0, Math.PI * 2);
+              polarCtx.fillStyle = elev > MIN_ELEV_DEG
+                ? "rgba(255,255,255,0.92)"
+                : "rgba(251,191,36,0.70)";
+              polarCtx.shadowColor = elev > MIN_ELEV_DEG
+                ? "rgba(255,255,255,0.7)"
+                : "rgba(251,191,36,0.8)";
+              polarCtx.shadowBlur = 10;
+              polarCtx.fill();
+              polarCtx.shadowBlur = 0;
+            }
+
+            $("polar-elev").textContent = elev.toFixed(1) + "°";
+            $("polar-elev").style.color =
+              elev > MIN_ELEV_DEG ? "var(--green)" :
+              elev > 0 ? "var(--amber)" : "var(--txt3)";
+          }
+        }
+
+        /* GS center dot */
+        polarCtx.beginPath();
+        polarCtx.arc(cx, cy, 4, 0, Math.PI * 2);
+        polarCtx.fillStyle = "rgba(255,255,255,0.85)";
+        polarCtx.shadowColor = "rgba(255,255,255,0.6)";
+        polarCtx.shadowBlur = 8;
+        polarCtx.fill();
+        polarCtx.shadowBlur = 0;
+      }
+
+
+      /* ===========================================================
+         PASS PLANNER
+         =========================================================== */
+      function findNextGroundPass(start, horizonH, stepSec) {
+        horizonH = horizonH || 24;
+        stepSec = stepSec || 10;
+
+        if (!satrec) return null;
+
+        var end = new Date(start.getTime() + horizonH * 3600000);
+        var inPass = false, aos = null, los = null, maxEl = -999, tMax = null;
+
+        for (var t = new Date(start); t <= end; t = new Date(t.getTime() + stepSec * 1000)) {
+          var e = lookElevDeg(t, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM);
+          if (e == null) continue;
+
+          if (!inPass && e >= MIN_ELEV_DEG) {
+            inPass = true;
+            aos = new Date(t);
+            maxEl = e;
+            tMax = new Date(t);
+          }
+
+          if (inPass) {
+            if (e > maxEl) { maxEl = e; tMax = new Date(t); }
+            if (e < MIN_ELEV_DEG) {
+              los = new Date(t);
+              return { aos: aos, los: los, maxEl: maxEl, tMax: tMax };
+            }
+          }
+        }
+
+        return null;
+      }
+
+      function findNextIndiaPass(start, horizonH, stepSec) {
+        horizonH = horizonH || 24;
+        stepSec = stepSec || 20;
+
+        if (!satrec) return null;
+
+        var end = new Date(start.getTime() + horizonH * 3600000);
+        var inside = false, enter = null;
+
+        for (var t = new Date(start); t <= end; t = new Date(t.getTime() + stepSec * 1000)) {
+          var s = propagateLLA(t);
+          if (!s) continue;
+
+          var L = normLon(s.lon);
+          var isIn = s.lat >= INDIA_BBOX.latMin && s.lat <= INDIA_BBOX.latMax
+                  && L >= INDIA_BBOX.lonMin && L <= INDIA_BBOX.lonMax;
+
+          if (!inside && isIn) { inside = true; enter = new Date(t); }
+          if (inside && !isIn) return { enter: enter, exit: new Date(t) };
+        }
+
+        return null;
+      }
+
+      function passCell(k, v) {
+        return '<div class="pass-cell"><div class="pass-cell-k">' + k + '</div><div class="pass-cell-v">' + v + '</div></div>';
+      }
+
+      function fmtISO(d) {
+        return d ? d.toISOString().replace("T", " ").replace("Z", " UTC") : "—";
+      }
+
+      function fmtDur(a, b) {
+        if (!a || !b) return "—";
+        var s = Math.max(0, Math.floor((b - a) / 1000));
+        return Math.floor(s / 60) + "m " + (s % 60) + "s";
+      }
+
+      var cachedPass = null;
+      var passComputedAt = 0;
+
+      function computeAndCachePass() {
+        if (!satrec) return;
+        if (Date.now() - passComputedAt < 60000) return;
+        passComputedAt = Date.now();
+
+        cachedPass = findNextGroundPass(new Date());
+
+        if (cachedPass) {
+          $("next-pass-time").textContent = cachedPass.aos.toISOString().slice(11, 19) + " UTC";
+          $("next-pass-dur").textContent = fmtDur(cachedPass.aos, cachedPass.los);
+          $("next-pass-elev").textContent = cachedPass.maxEl.toFixed(1) + "°";
+
+          var minsAway = Math.floor((cachedPass.aos - Date.now()) / 60000);
+          $("next-pass-badge").textContent = minsAway > 0 ? "in " + minsAway + "m" : "NOW";
+        }
+      }
+
+      function showPassPlanner() {
+        if (!satrec) {
+          openModalHtml('<div style="color:var(--txt3);padding:24px;text-align:center;font-size:11px;">No TLE loaded yet.</div>');
+          return;
+        }
+
+        openModalHtml('<div style="color:var(--txt3);text-align:center;padding:24px;font-size:11px;">Computing passes…</div>');
+
+        var now = new Date();
+        var pass = findNextGroundPass(now);
+        var india = findNextIndiaPass(now);
+
+        /* Countdown */
+        var cd = pass ? Math.max(0, Math.floor((pass.aos - now) / 1000)) : null;
+        var cdStr = cd != null
+          ? Math.floor(cd / 3600) + "h " + String(Math.floor((cd % 3600) / 60)).padStart(2, "0") + "m " + String(cd % 60).padStart(2, "0") + "s"
+          : "—";
+
+        var html = "";
+
+        if (pass) {
+          html += '<div id="next-pass-bar">'
+            + '<div><div class="pass-label">Next Pass In</div><div class="pass-countdown">' + cdStr + '</div></div>'
+            + '<div style="flex:1;border-left:1px solid var(--bdr);padding-left:16px;">'
+            + '<div class="pass-label">Max Elevation</div>'
+            + '<div class="pass-countdown" style="font-size:16px;">' + pass.maxEl.toFixed(1) + '°</div>'
+            + '</div></div><div style="margin-bottom:16px;"></div>';
+        }
+
+        html += '<div class="pass-section-title">▸ Chennai Ground Station Pass</div>';
+        html += '<div class="pass-grid">';
+        html += passCell("AOS", fmtISO(pass ? pass.aos : null));
+        html += passCell("LOS", fmtISO(pass ? pass.los : null));
+        html += passCell("Duration", fmtDur(pass ? pass.aos : null, pass ? pass.los : null));
+        html += passCell("Max Elevation", pass ? pass.maxEl.toFixed(1) + "°" : "—");
+        html += passCell("Max El. Time", fmtISO(pass ? pass.tMax : null));
+        html += passCell("Min Elevation", MIN_ELEV_DEG + "° (threshold)");
+        html += '</div>';
+
+        html += '<div class="pass-sep"></div>';
+
+        html += '<div class="pass-section-title">▸ India Overflight</div>';
+        html += '<div class="pass-grid">';
+        html += passCell("Entry", fmtISO(india ? india.enter : null));
+        html += passCell("Exit", fmtISO(india ? india.exit : null));
+        html += passCell("Duration", fmtDur(india ? india.enter : null, india ? india.exit : null));
+        html += passCell("Bounding Box", "6–37.5°N, 68–98°E");
+        html += '</div>';
+
+        openModalHtml(html);
+      }
+
+      $("btn-planner").onclick = showPassPlanner;
+
+      viewer.homeButton.viewModel.command.beforeExecute.addEventListener(function (e) {
+        e.cancel = true;
+        viewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(GROUND_STATION.lon, GROUND_STATION.lat, 2.2e6),
+          duration: 0.9
+        });
+        setTimeout(showPassPlanner, 250);
+      });
+
+
+      /* ===========================================================
+         APPLY TLE
+         =========================================================== */
+      function setTLE(name, l1, l2) {
+        satName = name || "SAT";
+        tleReceivedAt = new Date();
+        satrec = satellite.twoline2satrec(l1, l2);
+
+        /* Orbital elements */
+        orbitPeriodMin = 2 * Math.PI / satrec.no;
+        if (isNaN(orbitPeriodMin) || orbitPeriodMin <= 0) orbitPeriodMin = 0;
+
+        $("tle-display").textContent = satName + "\n" + l1 + "\n" + l2;
+        $("orbit-inc").textContent = satrec.inclo ? Cesium.Math.toDegrees(satrec.inclo).toFixed(2) + "°" : "—";
+        $("orbit-raan").textContent = satrec.nodeo ? Cesium.Math.toDegrees(satrec.nodeo).toFixed(2) + "°" : "—";
+        $("orbit-period").textContent = orbitPeriodMin ? orbitPeriodMin.toFixed(2) + " min" : "—";
+
+        setStatus("TLE Loaded");
+        showAlert("TLE UPDATED — " + satName);
+        passComputedAt = 0;
+
+        seedSamples(new Date());
+        updateStateCache();
+        computeAndCachePass();
+
+        if (btnWorld.classList.contains("active")) setWorldPOV();
+        else if (btn2d.classList.contains("active")) set2DPOV();
+        else setSatPOV();
+      }
+
+
+      /* ===========================================================
+         HUD UPDATE LOOP (tied to Cesium render)
+         =========================================================== */
+      var hudFrame = 0;
+
+      function updateHud() {
+        hudFrame++;
+
+        /* Clock displays */
+        var nowUTC = new Date();
+        $("top-utc").textContent = nowUTC.toISOString().slice(11, 19);
+        $("top-met").textContent = formatMET(performance.now() - missionStartMs);
+
+        /* Throttled caches */
+        updateStateCache();
+        updateCovCache();
+
+        /* Canvas redraws (throttled) */
+        if (hudFrame % 2 === 0) drawOrbitArc();
+        if (hudFrame % 8 === 0) drawPolarPlot();
+
+        /* No TLE yet */
+        if (!satrec) {
+          ["lat", "lon", "alt", "spd", "footprint"].forEach(function (id) { $(id).textContent = "—"; });
+          $("top-alt").textContent = "— km";
+          $("top-vel").textContent = "— m/s";
+          return;
+        }
+
+        /* Orbital position */
+        var lat = state.lat;
+        var lon = normLon(state.lon);
+        var alt = state.altKm;
+
+        $("lat").textContent = lat.toFixed(4) + "°";
+        $("lon").textContent = lon.toFixed(4) + "°";
+        $("alt").textContent = alt.toFixed(2) + " km";
+        $("spd").textContent = (state.speedKmS * 1000).toFixed(2) + " m/s";
+        $("top-alt").textContent = alt.toFixed(1) + " km";
+        $("top-vel").textContent = (state.speedKmS * 1000).toFixed(0) + " m/s";
+
+        /* Coverage */
+        var covKm = (covRadiusSmoothM / 1000).toFixed(0);
+        $("footprint").textContent = covKm + " km radius";
+        $("bottom-cov").textContent = covKm + " km";
+
+        /* TLE age */
+        if (tleReceivedAt) {
+          var ageS = Math.floor((Date.now() - tleReceivedAt.getTime()) / 1000);
+          $("tle-age-badge").textContent = ageS < 60 ? ageS + "s" : Math.floor(ageS / 60) + "m";
+        }
+
+        /* Orbit progress */
+        if (orbitPeriodMin > 0) {
+          var epochMs = tleReceivedAt ? tleReceivedAt.getTime() : Date.now();
+          var elapsed = (Date.now() - epochMs) / 1000 / 60;
+          orbitProgressAngle = (elapsed / orbitPeriodMin) * (Math.PI * 2);
+          var orbitNum = Math.floor(elapsed / orbitPeriodMin);
+          $("orbit-num-badge").textContent = "#" + (satrec.revnum ? satrec.revnum + orbitNum : orbitNum);
+        }
+
+        /* GS range & visibility */
+        var d = Cesium.JulianDate.toDate(viewer.clock.currentTime);
+        var elv = lookElevDeg(d, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM);
+        var rng = lookRangKm(d, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM);
+
+        if (elv != null) {
+          var vis = elv >= MIN_ELEV_DEG;
+          $("gs-visible").textContent = vis ? "YES" : "NO";
+          $("gs-visible").className = "kv-v " + (vis ? "green" : "red");
+          $("gs-range").textContent = rng ? rng.toFixed(0) + " km" : "—";
+          $("polar-elev").textContent = elv.toFixed(1) + "°";
+        }
+
+        /* 2D follow */
+        if (viewer.scene.mode === Cesium.SceneMode.SCENE2D && follow2D) {
+          viewer.camera.setView({
+            destination: Cesium.Cartesian3.fromDegrees(state.lon, state.lat, FOLLOW2D_HEIGHT_M)
+          });
+        }
+
+        /* Periodic pass refresh */
+        if (hudFrame % 3600 === 0) computeAndCachePass();
+      }
+
+      viewer.scene.postRender.addEventListener(updateHud);
+      setInterval(appendSamplesAhead, APPEND_EVERY_MS);
+
+      /* Polar track sampling (1Hz) */
+      setInterval(function () {
+        if (!satrec) return;
+
+        var d = Cesium.JulianDate.toDate(viewer.clock.currentTime);
+        var pv = satellite.propagate(satrec, d);
+        if (!pv || !pv.position) return;
+
+        var gmst = satellite.gstime(d);
+        var ecf = satellite.eciToEcf(pv.position, gmst);
+        var obs = {
+          latitude: Cesium.Math.toRadians(GROUND_STATION.lat),
+          longitude: Cesium.Math.toRadians(GROUND_STATION.lon),
+          height: GROUND_STATION.altM / 1000
+        };
+
+        var la = satellite.ecfToLookAngles(obs, ecf);
+        var elev = Cesium.Math.toDegrees(la.elevation);
+        var az = Cesium.Math.toDegrees(la.azimuth);
+
+        if (elev > -20) {
+          polarTrack.push({ elev: Math.max(-90, elev), az: (az + 360) % 360 });
+          if (polarTrack.length > 200) polarTrack.shift();
+        }
+      }, 1000);
+
+
+      /* ===========================================================
+         POV CONTROLS
+         =========================================================== */
+      function setSatPOV() {
+        setActive(btnSat);
+        row2dOpts.style.display = "none";
+        viewer.scene.morphTo3D(0.6);
+        viewer.trackedEntity = satEntity;
+        showStars(true);
+        setStatus("Sat POV");
+      }
+
+      function setWorldPOV() {
+        setActive(btnWorld);
+        row2dOpts.style.display = "none";
+        viewer.scene.morphTo3D(0.6);
+        viewer.trackedEntity = satEntity;
+        showStars(true);
+        viewer.zoomTo(satEntity, new Cesium.HeadingPitchRange(
+          Cesium.Math.toRadians(20),
+          Cesium.Math.toRadians(-35),
+          WORLD_ALT
+        ));
+        setStatus("World POV");
+      }
+
+      function fitWhole2DMap() {
+        viewer.camera.flyTo({ destination: Cesium.Rectangle.MAX_VALUE, duration: 0.9 });
+      }
+
+      function set2DPOV() {
+        setActive(btn2d);
+        viewer.trackedEntity = undefined;
+        viewer.scene.morphTo2D(0.8);
+        row2dOpts.style.display = "flex";
+        follow2D = false;
+        set2dActive(btn2dZoom);
+        showStars(false);
+        setStatus("2D Zoom Out");
+        setTimeout(fitWhole2DMap, 250);
+      }
+
+      btn2dFollow.onclick = function () {
+        follow2D = true;
+        set2dActive(btn2dFollow);
+        setStatus("2D Trace");
+      };
+
+      btn2dZoom.onclick = function () {
+        follow2D = false;
+        set2dActive(btn2dZoom);
+        setStatus("2D Zoom Out");
+        fitWhole2DMap();
+      };
+
+      btnSat.onclick = setSatPOV;
+      btnWorld.onclick = setWorldPOV;
+      btn2d.onclick = set2DPOV;
+
+      setSatPOV();
+
+
+      /* ===========================================================
+         MQTT CONNECTION
+         =========================================================== */
+      setStatus("Connecting…");
+      setLive("RECONNECT");
+
+      var mqttClient = mqtt.connect(MQTT_WSS_URL, {
+        clientId: "cubesat-mc-" + Math.random().toString(16).slice(2),
+        username: MQTT_USERNAME,
+        password: MQTT_PASSWORD,
+        protocol: "wss",
+        keepalive: 30,
+        reconnectPeriod: 2000,
+        connectTimeout: 20000,
+        clean: true,
+        resubscribe: true
+      });
+
+      mqttClient.on("connect", function () {
+        setStatus("TLE " + (satrec ? "Loaded" : "Waiting"));
+        setLive("LIVE");
+        mqttClient.subscribe(TOPIC_TLE, { qos: 1 });
+        mqttClient.subscribe(TOPIC_IMU, { qos: 0 });
+      });
+
+      mqttClient.on("message", function (topic, payload) {
+        var msg = payload.toString();
+
+        if (topic === TOPIC_TLE) {
+          var tle = parseTLE(msg);
+          if (!tle) { setStatus("Bad TLE format"); return; }
+          setTLE(tle.name, tle.l1, tle.l2);
+          return;
+        }
+
+        if (topic === TOPIC_IMU) {
+          try {
+            var data = JSON.parse(msg);
+            var r = Number(data.roll  || data.Roll  || data.roll_deg  || data.rollDeg  || 0);
+            var p = Number(data.pitch || data.Pitch || data.pitch_deg || data.pitchDeg || 0);
+            var y = Number(data.yaw   || data.Yaw   || data.yaw_deg   || data.yawDeg   || 0);
+
+            if (!isNaN(r)) imu.roll = r;
+            if (!isNaN(p)) imu.pitch = p;
+            if (!isNaN(y)) imu.yaw = y;
+
+            if (!imuZero) {
+              imuZero = { roll: imu.roll, pitch: imu.pitch, yaw: imu.yaw };
+            }
+          } catch (e) { /* ignore parse errors */ }
+        }
+      });
+
+      mqttClient.on("reconnect", function () {
+        setStatus("Reconnecting…");
+        setLive("RECONNECT");
+      });
+
+      mqttClient.on("close", function () {
+        setStatus("Disconnected");
+        setLive("OFFLINE");
+      });
+
+      mqttClient.on("offline", function () {
+        setStatus("Offline");
+        setLive("OFFLINE");
+      });
+
+      mqttClient.on("error", function (e) {
+        console.error("[MQTT]", e);
+        setStatus("Error");
+        setLive("OFFLINE");
+      });
+
+
+      /* ===========================================================
+         EPOCH DISPLAY (bottom bar, every 5s)
+         =========================================================== */
+      setInterval(function () {
+        if (satrec) {
+          var yr = satrec.epochyr < 57 ? satrec.epochyr + 2000 : satrec.epochyr + 1900;
+          var epoch = new Date(Date.UTC(yr, 0, 1));
+          epoch.setUTCDate(epoch.getUTCDate() + satrec.epochdays - 1);
+          $("bottom-epoch").textContent = epoch.toISOString().slice(0, 19) + " UTC";
+        } else {
+          $("bottom-epoch").textContent = "—";
+        }
+      }, 5000);
+
+    })();
+  </script>
 </body>
 </html>
