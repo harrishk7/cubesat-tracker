@@ -10,8 +10,7 @@
   <script src="https://unpkg.com/cesium/Build/Cesium/Cesium.js"></script>
 
   <!-- SGP4 -->
-  <script src="https://unpkg.com/satellite.js/dist/satellite.min.js"></script>
-
+  <script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.3/dist/satellite.min.js"></script>
   <!-- MQTT -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
@@ -27,29 +26,22 @@
       --mono: 'JetBrains Mono', ui-monospace, monospace;
       --sans: 'Outfit', system-ui, sans-serif;
 
-      /* Glass surfaces */
       --glass:      rgba(10, 12, 20, 0.52);
       --glass-lite: rgba(255, 255, 255, 0.025);
 
-      /* Borders */
       --bdr:   rgba(255, 255, 255, 0.10);
       --bdr-h: rgba(255, 255, 255, 0.18);
 
-      /* Typography */
       --txt:    rgba(255, 255, 255, 0.92);
       --txt2:   rgba(255, 255, 255, 0.60);
       --txt3:   rgba(255, 255, 255, 0.38);
       --accent: rgba(255, 255, 255, 0.88);
 
-      /* Status */
       --green: #34d399;
       --amber: #fbbf24;
       --red:   #f87171;
     }
 
-    /* ================================================================
-       RESET & BASE
-       ================================================================ */
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
@@ -68,13 +60,6 @@
 
     /* ================================================================
        LAYER STACK
-       z-0  : starfield
-       z-1  : cesium
-       z-2  : vignette
-       z-30 : panels / bottombar
-       z-40 : alerts
-       z-50 : topbar
-       z-200: modal
        ================================================================ */
     #cesiumContainer {
       position: absolute;
@@ -181,6 +166,47 @@
     #topbar-right {
       display: flex;
       align-items: center;
+      gap: 10px;
+    }
+
+    /* DATA pulse indicator (top bar) */
+    #data-pulse {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--bdr);
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 0.2s ease;
+    }
+    #data-pulse.flash {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.18);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.4);
+    }
+    #data-pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.20);
+      transition: all 0.2s ease;
+    }
+    #data-pulse.flash #data-pulse-dot {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+    }
+    #data-pulse-text {
+      font: 700 9px/1 var(--mono);
+      letter-spacing: 0.16em;
+      color: var(--txt2);
+      text-transform: uppercase;
+    }
+    #data-pulse-count {
+      font: 700 9px/1 var(--mono);
+      color: var(--txt3);
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.10);
     }
 
     /* LIVE badge */
@@ -209,6 +235,29 @@
       text-transform: uppercase;
     }
 
+    /* Sound toggle button */
+    #sound-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--bdr);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--txt2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      font-size: 14px;
+    }
+    #sound-btn:hover {
+      border-color: var(--bdr-h);
+      color: var(--txt);
+    }
+    #sound-btn.muted {
+      color: var(--txt3);
+    }
+
     /* ================================================================
        SIDE PANELS
        ================================================================ */
@@ -216,7 +265,7 @@
       position: absolute;
       left: 14px;
       top: 64px;
-      width: 272px;
+      width: 282px;
       z-index: 30;
       display: flex;
       flex-direction: column;
@@ -322,6 +371,58 @@
     .kv-v.green { color: var(--green); }
     .kv-v.amber { color: var(--amber); }
     .kv-v.red   { color: var(--red); }
+
+    /* Mini row used inside dense orbital-elements grid */
+    .kv-mini {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .kv-mini:first-child { border-top: none; padding-top: 1px; }
+    .kv-mini-k {
+      font: 600 9px/1 var(--mono);
+      letter-spacing: 0.12em;
+      color: var(--txt3);
+      text-transform: uppercase;
+    }
+    .kv-mini-v {
+      font: 700 11px/1 var(--mono);
+      color: var(--txt);
+      font-variant-numeric: tabular-nums;
+    }
+    .kv-mini-v .unit {
+      color: var(--txt3);
+      font-weight: 500;
+      margin-left: 3px;
+      font-size: 9px;
+    }
+
+    /* Orbit-progress numeric stack (Period / Mean Motion / Inclination on separate lines) */
+    .orbit-summary {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Secondary orbital params section (apogee/perigee/eccen/velocity) */
+    .orbit-2col {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Footer with epoch + age */
+    .orbit-footer {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .orbit-footer .kv-mini {
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .orbit-footer .kv-mini:first-child { border-top: none; }
 
     /* ================================================================
        BUTTONS
@@ -505,7 +606,6 @@
       padding: 18px;
     }
 
-    /* Modal pass cells */
     .pass-section-title {
       font: 700 10px/1 var(--mono);
       letter-spacing: 0.20em;
@@ -654,6 +754,12 @@
     </div>
 
     <div id="topbar-right">
+      <div id="data-pulse" title="Last data packet received">
+        <div id="data-pulse-dot"></div>
+        <span id="data-pulse-text">DATA</span>
+        <span id="data-pulse-count">0</span>
+      </div>
+      <button id="sound-btn" title="Toggle data alert sound">🔔</button>
       <div id="live-badge">
         <div id="live-dot"></div>
         <span id="live-text">BOOT</span>
@@ -700,17 +806,46 @@
       </div>
     </div>
 
-    <!-- Orbit Progress -->
+    <!-- Orbit Progress (EXPANDED) -->
     <div class="panel-card">
       <div class="card-header">
         <span class="card-title">Orbit Progress</span>
         <span class="card-badge" id="orbit-num-badge">#—</span>
       </div>
-      <div class="card-body" style="padding:10px;">
-        <canvas id="orbit-arc-canvas" width="230" height="125"></canvas>
-        <div class="kv" style="margin-top:5px;"><div class="kv-k">Period</div><div class="kv-v" id="orbit-period">—</div></div>
-        <div class="kv"><div class="kv-k">RAAN</div><div class="kv-v" id="orbit-raan">—</div></div>
-        <div class="kv"><div class="kv-k">Inclination</div><div class="kv-v" id="orbit-inc">—</div></div>
+      <div class="card-body" style="padding:10px 13px 12px;">
+        <canvas id="orbit-arc-canvas" width="240" height="125"></canvas>
+
+        <!-- Primary orbital params -->
+        <div class="orbit-summary">
+          <div class="kv-mini"><div class="kv-mini-k">Period</div>      <div class="kv-mini-v" id="orbit-period">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">Mean Motion</div> <div class="kv-mini-v" id="orbit-mm">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">Inclination</div> <div class="kv-mini-v" id="orbit-inc">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">RAAN</div>        <div class="kv-mini-v" id="orbit-raan">—</div></div>
+        </div>
+
+        <!-- Apogee / Perigee / Eccentricity / Velocity -->
+        <div class="orbit-2col">
+          <div class="kv-mini"><div class="kv-mini-k">Apogee</div>      <div class="kv-mini-v" id="orbit-apogee">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">Perigee</div>     <div class="kv-mini-v" id="orbit-perigee">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">Eccen.</div>      <div class="kv-mini-v" id="orbit-ecc">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">Velocity</div>    <div class="kv-mini-v" id="orbit-vel">—</div></div>
+        </div>
+
+        <!-- Epoch / Age / Distance Travelled -->
+        <div class="orbit-footer">
+          <div class="kv-mini">
+            <div class="kv-mini-k">Epoch</div>
+            <div class="kv-mini-v" id="orbit-epoch" style="font-size:9.5px;">—</div>
+          </div>
+          <div class="kv-mini">
+            <div class="kv-mini-k">Spacecraft Age</div>
+            <div class="kv-mini-v" id="orbit-age">—</div>
+          </div>
+          <div class="kv-mini">
+            <div class="kv-mini-k">Dist. Travelled</div>
+            <div class="kv-mini-v" id="orbit-dist">—</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -888,14 +1023,12 @@
           const twinkle = Math.sin(s.phase) * 0.3 + 0.7;
           const alpha = s.baseAlpha * twinkle;
 
-          /* Slow upward drift */
           s.y -= s.drift * dt * 0.05;
           if (s.y < -1) {
             s.y = h + 1;
             s.x = Math.random() * w;
           }
 
-          /* Glow halo for brighter stars */
           if (s.r > 0.8 && alpha > 0.25) {
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.r * 2.5, 0, Math.PI * 2);
@@ -903,7 +1036,6 @@
             ctx.fill();
           }
 
-          /* Star dot */
           ctx.beginPath();
           ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
           ctx.fillStyle = "rgba(" + s.color + "," + alpha + ")";
@@ -948,8 +1080,9 @@
       const MQTT_WSS_URL = "wss://" + MQTT_HOST + ":" + MQTT_WS_PORT + "/mqtt";
       const MQTT_USERNAME = "hivemq.webclient.1768060269881";
       const MQTT_PASSWORD = "#BFa@Eeg<f,h86d9D4CA";
-      const TOPIC_TLE = "cubesat/tle";
-      const TOPIC_IMU = "cubesat/attitude";
+      const TOPIC_TLE  = "cubesat/tle";
+      const TOPIC_IMU  = "cubesat/attitude";
+      const TOPIC_DATA = "cubesat/data";          // <-- NEW: triggers ting + yellow flash
 
       /* Camera presets */
       const INDIA_HOME = { lon: 78.9629, lat: 20.5937, height: 8.0e6 };
@@ -985,6 +1118,46 @@
       let orbitPeriodMin = 0;
       let orbitProgressAngle = 0;
 
+      /* ===========================================================
+         LOCALSTORAGE PERSISTENCE
+         All app state survives page refresh.
+         =========================================================== */
+      const LS_KEY = "cubesat_tracker_state_v1";
+
+      function loadPersisted() {
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (!raw) return {};
+          return JSON.parse(raw) || {};
+        } catch (e) {
+          console.warn("[persist] load failed:", e);
+          return {};
+        }
+      }
+
+      function savePersisted(patch) {
+        try {
+          const cur = loadPersisted();
+          const next = Object.assign({}, cur, patch);
+          localStorage.setItem(LS_KEY, JSON.stringify(next));
+        } catch (e) {
+          console.warn("[persist] save failed:", e);
+        }
+      }
+
+      const persisted = loadPersisted();
+
+      /* Restore IMU zero if present */
+      if (persisted.imuZero && typeof persisted.imuZero === "object") {
+        imuZero = persisted.imuZero;
+      }
+
+      /* Data packet counter (persisted) */
+      let dataPacketCount = persisted.dataPacketCount || 0;
+      let lastDataAt = persisted.lastDataAt || null;
+
+      /* Sound preference (persisted) */
+      let soundEnabled = persisted.soundEnabled !== false; // default ON
 
       /* ===========================================================
          UTILITIES
@@ -998,6 +1171,34 @@
         while (L > 180) L -= 360;
         while (L < -180) L += 360;
         return L;
+      }
+
+      function fmtNum(n, d) {
+        if (n == null || isNaN(n)) return "—";
+        return Number(n).toFixed(d);
+      }
+
+      function fmtAge(ms) {
+        if (!ms || ms < 0) return "—";
+        const days = ms / 86400000;
+        if (days < 2) {
+          const h = Math.floor(ms / 3600000);
+          const m = Math.floor((ms % 3600000) / 60000);
+          return h + "h " + m + "m";
+        }
+        const yrs = days / 365.25;
+        if (yrs >= 1) {
+          return Math.floor(days) + " d (" + yrs.toFixed(1) + " yr)";
+        }
+        return Math.floor(days) + " days";
+      }
+
+      function fmtBigKm(km) {
+        if (km == null || isNaN(km)) return "—";
+        if (km >= 1e9) return (km / 1e9).toFixed(2) + " B km";
+        if (km >= 1e6) return (km / 1e6).toFixed(2) + " M km";
+        if (km >= 1e3) return (km / 1e3).toFixed(2) + " K km";
+        return Math.round(km) + " km";
       }
 
       const DPR = clamp(window.devicePixelRatio || 1, 1, 2);
@@ -1021,7 +1222,115 @@
       var modalBody = $("modal-body");
       var modalClose = $("modal-close");
       var sfCanvas = $("starfield");
+      var soundBtn = $("sound-btn");
+      var dataPulse = $("data-pulse");
+      var dataPulseCount = $("data-pulse-count");
 
+      /* Initialize sound button visual */
+      function refreshSoundBtn() {
+        soundBtn.textContent = soundEnabled ? "🔔" : "🔕";
+        soundBtn.classList.toggle("muted", !soundEnabled);
+        soundBtn.title = soundEnabled
+          ? "Data alerts: ON (click to mute)"
+          : "Data alerts: OFF (click to unmute)";
+      }
+      refreshSoundBtn();
+
+      /* Restore packet count display */
+      dataPulseCount.textContent = dataPacketCount;
+
+      /* ===========================================================
+         WEB AUDIO – data-received "ting"
+         =========================================================== */
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (audioCtx) return audioCtx;
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+          console.warn("[audio] not supported:", e);
+        }
+        return audioCtx;
+      }
+
+      function playTing() {
+        if (!soundEnabled) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume().catch(function(){});
+
+        const now = ctx.currentTime;
+
+        // Pleasant bell-like "ting" – two stacked sine partials with quick decay
+        function ring(freq, dur, amp, delay) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + delay);
+          gain.gain.setValueAtTime(0.0001, now + delay);
+          gain.gain.exponentialRampToValueAtTime(amp, now + delay + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur + 0.05);
+        }
+
+        ring(1568, 0.55, 0.18, 0);     // G6 fundamental
+        ring(2349, 0.40, 0.10, 0);     // D7 partial – adds shimmer
+        ring(1175, 0.70, 0.06, 0.005); // D6 sub – warmth
+      }
+
+      soundBtn.onclick = function () {
+        soundEnabled = !soundEnabled;
+        refreshSoundBtn();
+        savePersisted({ soundEnabled: soundEnabled });
+        if (soundEnabled) {
+          ensureAudio();
+          // Play a short confirmation
+          setTimeout(playTing, 50);
+        }
+      };
+
+      /* Browsers require a user gesture to unlock audio.
+         Hook one-time global activator. */
+      function unlockAudioOnce() {
+        ensureAudio();
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(function(){});
+        }
+        window.removeEventListener("click", unlockAudioOnce);
+        window.removeEventListener("keydown", unlockAudioOnce);
+        window.removeEventListener("touchstart", unlockAudioOnce);
+      }
+      window.addEventListener("click", unlockAudioOnce);
+      window.addEventListener("keydown", unlockAudioOnce);
+      window.addEventListener("touchstart", unlockAudioOnce);
+
+      /* ===========================================================
+         DATA-RECEIVED FLASH (yellow trail + topbar pulse)
+         flashUntilMs is read by the path material below.
+         =========================================================== */
+      let flashUntilMs = 0;
+      const FLASH_DURATION_MS = 1500;
+
+      function triggerDataFlash() {
+        flashUntilMs = performance.now() + FLASH_DURATION_MS;
+        dataPulse.classList.add("flash");
+        setTimeout(function () {
+          dataPulse.classList.remove("flash");
+        }, FLASH_DURATION_MS);
+      }
+
+      function onDataPacket(payload) {
+        dataPacketCount += 1;
+        lastDataAt = Date.now();
+        dataPulseCount.textContent = dataPacketCount;
+        savePersisted({ dataPacketCount: dataPacketCount, lastDataAt: lastDataAt });
+
+        triggerDataFlash();
+        playTing();
+      }
 
       /* ===========================================================
          HUD HELPERS
@@ -1078,7 +1387,6 @@
         sfCanvas.style.opacity = on ? "1" : "0";
       }
 
-      /* Modal */
       function openModalHtml(html) {
         modalBody.innerHTML = html;
         modal.style.display = "flex";
@@ -1125,7 +1433,6 @@
       viewer.scene.fog.enabled = false;
       viewer.scene.shadowMap.enabled = false;
 
-      /* Auto-hide stars on morph to 2D */
       viewer.scene.morphComplete.addEventListener(function () {
         if (viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
           showStars(false);
@@ -1194,7 +1501,10 @@
          =========================================================== */
       var satName = "CubeSat";
       var satrec = null;
-      var tleReceivedAt = null;
+      var tleLine1 = null, tleLine2 = null;
+      var tleReceivedAt = null;     // Wall-clock time we received this TLE (Date)
+      var tleEpochDate = null;      // Actual TLE epoch (Date) for orbit-progression math
+      var spacecraftBirthMs = null; // Persistent first-seen time -> spacecraft age
 
       function parseTLE(msg) {
         try {
@@ -1208,6 +1518,15 @@
         if (lines.length >= 3) return { name: lines[0], l1: lines[1], l2: lines[2] };
         if (lines.length >= 2) return { name: "SAT", l1: lines[0], l2: lines[1] };
         return null;
+      }
+
+      function computeTleEpoch(rec) {
+        if (!rec) return null;
+        var yr = rec.epochyr < 57 ? rec.epochyr + 2000 : rec.epochyr + 1900;
+        var d = new Date(Date.UTC(yr, 0, 1));
+        // epochdays is fractional day-of-year (1-based). Subtract 1 since Jan 1 = day 1.
+        d.setTime(d.getTime() + (rec.epochdays - 1) * 86400000);
+        return d;
       }
 
       function propagateLLA(date) {
@@ -1339,7 +1658,7 @@
 
 
       /* ===========================================================
-         STATE CACHE (throttled for performance)
+         STATE CACHE
          =========================================================== */
       var state = { lat: 0, lon: 0, altKm: 0, speedKmS: 0 };
       var lastStateMs = 0;
@@ -1381,8 +1700,24 @@
 
 
       /* ===========================================================
-         SAT ENTITY
+         SAT ENTITY (with dynamic flash-aware trail)
          =========================================================== */
+      // Path color callback – switches to amber when flashing.
+      var pathColorCb = new Cesium.CallbackProperty(function () {
+        if (performance.now() < flashUntilMs) {
+          return Cesium.Color.fromCssColorString("rgba(251,191,36,0.95)");
+        }
+        return Cesium.Color.WHITE.withAlpha(0.75);
+      }, false);
+
+      var pathGlowCb = new Cesium.CallbackProperty(function () {
+        return performance.now() < flashUntilMs ? 0.45 : 0.18;
+      }, false);
+
+      var pathWidthCb = new Cesium.CallbackProperty(function () {
+        return performance.now() < flashUntilMs ? 4.0 : 2.2;
+      }, false);
+
       satEntity = viewer.entities.add({
         name: "CubeSat",
         position: sampledPos,
@@ -1413,18 +1748,18 @@
           show: true,
           leadTime: SAMPLE_FUTURE_SEC,
           trailTime: SAMPLE_PAST_SEC,
-          width: 2.2,
+          width: pathWidthCb,
           resolution: 1,
           material: new Cesium.PolylineGlowMaterialProperty({
-            glowPower: 0.18,
-            color: Cesium.Color.WHITE.withAlpha(0.75)
+            glowPower: pathGlowCb,
+            color: pathColorCb
           })
         }
       });
 
 
       /* ===========================================================
-         GS ↔ SAT LINE (visible only when in view)
+         GS ↔ SAT LINE
          =========================================================== */
       viewer.entities.add({
         polyline: {
@@ -1453,7 +1788,7 @@
 
 
       /* ===========================================================
-         COVERAGE RING (throttled)
+         COVERAGE RING
          =========================================================== */
       var covRadiusSmoothM = 0;
       var cachedRing = [];
@@ -1509,6 +1844,14 @@
         cachedRing = pts;
       }
 
+      // Coverage ring – also flashes amber on data
+      var ringColorCb = new Cesium.CallbackProperty(function () {
+        if (performance.now() < flashUntilMs) {
+          return Cesium.Color.fromCssColorString("rgba(251,191,36,0.85)");
+        }
+        return Cesium.Color.fromCssColorString("rgba(255,255,255,0.45)");
+      }, false);
+
       viewer.entities.add({
         polyline: {
           positions: new Cesium.CallbackProperty(function () { return cachedRing; }, false),
@@ -1517,7 +1860,7 @@
           arcType: Cesium.ArcType.GEODESIC,
           material: new Cesium.PolylineGlowMaterialProperty({
             glowPower: 0.12,
-            color: Cesium.Color.fromCssColorString("rgba(255,255,255,0.45)")
+            color: ringColorCb
           })
         }
       });
@@ -1536,8 +1879,8 @@
 
         var cx = W / 2;
         var cy = H / 2 + 12;
-        var rx = W * 0.44;
-        var ry = H * 0.38;
+        var rx = W * 0.42;
+        var ry = H * 0.36;
 
         /* Background ellipse */
         arcCtx.beginPath();
@@ -1548,6 +1891,8 @@
 
         /* Progress arc */
         var pct = orbitPeriodMin > 0 ? (orbitProgressAngle % (Math.PI * 2)) : 0;
+        if (pct < 0) pct += Math.PI * 2;
+
         var grad = arcCtx.createLinearGradient(cx - rx, cy, cx + rx, cy);
         grad.addColorStop(0, "rgba(255,255,255,0.85)");
         grad.addColorStop(1, "rgba(255,255,255,0.30)");
@@ -1585,7 +1930,7 @@
         arcCtx.font = "9px 'JetBrains Mono', monospace";
         arcCtx.textAlign = "center";
         arcCtx.fillText(
-          orbitPeriodMin > 0 ? orbitPeriodMin.toFixed(1) + " min orbit" : "—",
+          orbitPeriodMin > 0 ? orbitPeriodMin.toFixed(2) + " min orbit" : "—",
           cx, 14
         );
       }
@@ -1596,7 +1941,7 @@
          =========================================================== */
       var polarCanvas = $("polar-canvas");
       var polarCtx = polarCanvas.getContext("2d");
-      var polarTrack = [];
+      var polarTrack = persisted.polarTrack || [];  // restore from storage
 
       function drawPolarPlot() {
         var W = polarCanvas.width;
@@ -1607,7 +1952,6 @@
         var cy = H / 2;
         var maxR = Math.min(cx, cy) - 14;
 
-        /* Elevation rings */
         [0, 30, 60, 90].forEach(function (el, i) {
           var r = maxR * (1 - el / 90);
           polarCtx.beginPath();
@@ -1624,7 +1968,6 @@
           }
         });
 
-        /* Cardinal directions */
         ["N", "E", "S", "W"].forEach(function (dir, i) {
           var a = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][i];
           polarCtx.beginPath();
@@ -1640,7 +1983,6 @@
           polarCtx.fillText(dir, cx + (maxR + 10) * Math.cos(a), cy + (maxR + 10) * Math.sin(a) + 3);
         });
 
-        /* Min elevation ring */
         var minR = maxR * (1 - MIN_ELEV_DEG / 90);
         polarCtx.beginPath();
         polarCtx.arc(cx, cy, minR, 0, Math.PI * 2);
@@ -1650,7 +1992,6 @@
         polarCtx.stroke();
         polarCtx.setLineDash([]);
 
-        /* Track history */
         if (polarTrack.length > 1) {
           polarCtx.beginPath();
           polarTrack.forEach(function (pt, i) {
@@ -1666,7 +2007,6 @@
           polarCtx.stroke();
         }
 
-        /* Current sat position */
         if (satrec) {
           var d = Cesium.JulianDate.toDate(viewer.clock.currentTime);
           var pv = satellite.propagate(satrec, d);
@@ -1709,7 +2049,6 @@
           }
         }
 
-        /* GS center dot */
         polarCtx.beginPath();
         polarCtx.arc(cx, cy, 4, 0, Math.PI * 2);
         polarCtx.fillStyle = "rgba(255,255,255,0.85)";
@@ -1825,7 +2164,6 @@
         var pass = findNextGroundPass(now);
         var india = findNextIndiaPass(now);
 
-        /* Countdown */
         var cd = pass ? Math.max(0, Math.floor((pass.aos - now) / 1000)) : null;
         var cdStr = cd != null
           ? Math.floor(cd / 3600) + "h " + String(Math.floor((cd % 3600) / 60)).padStart(2, "0") + "m " + String(cd % 60).padStart(2, "0") + "s"
@@ -1878,29 +2216,78 @@
 
 
       /* ===========================================================
-         APPLY TLE
+         APPLY TLE  (computes ALL orbital elements + persists)
          =========================================================== */
-      function setTLE(name, l1, l2) {
+      function setTLE(name, l1, l2, opts) {
+        opts = opts || {};
         satName = name || "SAT";
+        tleLine1 = l1;
+        tleLine2 = l2;
         tleReceivedAt = new Date();
         satrec = satellite.twoline2satrec(l1, l2);
 
-        /* Orbital elements */
+        // ---- Derived orbital elements ----
+        // Period (min): 2π / mean-motion(rad/min)
         orbitPeriodMin = 2 * Math.PI / satrec.no;
         if (isNaN(orbitPeriodMin) || orbitPeriodMin <= 0) orbitPeriodMin = 0;
 
+        // Mean motion in revs/day
+        var meanMotionRevPerDay = orbitPeriodMin > 0 ? (1440 / orbitPeriodMin) : 0;
+
+        // Semi-major axis from satrec.a (in earth radii). Convert to km.
+        var R_EARTH_KM = 6378.137;
+        var aKm = satrec.a * R_EARTH_KM;
+        var ecc = satrec.ecco;
+        var apogeeAltKm  = aKm * (1 + ecc) - R_EARTH_KM;
+        var perigeeAltKm = aKm * (1 - ecc) - R_EARTH_KM;
+
+        // TLE epoch (real UTC)
+        tleEpochDate = computeTleEpoch(satrec);
+
+        // Spacecraft "birth" — first time we ever saw this satellite.
+        // Persisted across refreshes. If user wants real launch date they can
+        // pass it via opts.launchDate or it falls back to the TLE epoch.
+        if (opts.launchDate) {
+          spacecraftBirthMs = new Date(opts.launchDate).getTime();
+        } else if (persisted.spacecraftBirthMs) {
+          spacecraftBirthMs = persisted.spacecraftBirthMs;
+        } else {
+          // First time seeing a TLE: anchor age clock to the TLE epoch
+          spacecraftBirthMs = tleEpochDate ? tleEpochDate.getTime() : Date.now();
+        }
+
+        // ---- Update DOM ----
         $("tle-display").textContent = satName + "\n" + l1 + "\n" + l2;
-        $("orbit-inc").textContent = satrec.inclo ? Cesium.Math.toDegrees(satrec.inclo).toFixed(2) + "°" : "—";
-        $("orbit-raan").textContent = satrec.nodeo ? Cesium.Math.toDegrees(satrec.nodeo).toFixed(2) + "°" : "—";
-        $("orbit-period").textContent = orbitPeriodMin ? orbitPeriodMin.toFixed(2) + " min" : "—";
+        $("orbit-inc").textContent = satrec.inclo
+          ? Cesium.Math.toDegrees(satrec.inclo).toFixed(2) + "°" : "—";
+        $("orbit-raan").textContent = satrec.nodeo
+          ? Cesium.Math.toDegrees(satrec.nodeo).toFixed(2) + "°" : "—";
+        $("orbit-period").textContent = orbitPeriodMin
+          ? orbitPeriodMin.toFixed(2) + ' <span class="unit">min</span>' : "—";
+        $("orbit-period").innerHTML = orbitPeriodMin
+          ? orbitPeriodMin.toFixed(2) + ' <span class="unit">min</span>' : "—";
+        $("orbit-mm").innerHTML = meanMotionRevPerDay
+          ? meanMotionRevPerDay.toFixed(2) + ' <span class="unit">rev/day</span>' : "—";
+        $("orbit-ecc").textContent = ecc != null ? ecc.toFixed(6) : "—";
+        $("orbit-apogee").innerHTML  = apogeeAltKm  ? Math.round(apogeeAltKm)  + ' <span class="unit">km</span>' : "—";
+        $("orbit-perigee").innerHTML = perigeeAltKm ? Math.round(perigeeAltKm) + ' <span class="unit">km</span>' : "—";
+        $("orbit-epoch").textContent = tleEpochDate
+          ? tleEpochDate.toISOString().slice(0, 19).replace("T", " ") + " UTC" : "—";
 
         setStatus("TLE Loaded");
-        showAlert("TLE UPDATED — " + satName);
+        if (!opts.silent) showAlert("TLE UPDATED — " + satName);
         passComputedAt = 0;
 
         seedSamples(new Date());
         updateStateCache();
         computeAndCachePass();
+
+        // Persist for refresh
+        savePersisted({
+          tle:   { name: satName, l1: l1, l2: l2 },
+          spacecraftBirthMs: spacecraftBirthMs,
+          imuZero: imuZero
+        });
 
         if (btnWorld.classList.contains("active")) setWorldPOV();
         else if (btn2d.classList.contains("active")) set2DPOV();
@@ -1909,27 +2296,37 @@
 
 
       /* ===========================================================
-         HUD UPDATE LOOP (tied to Cesium render)
+         RESTORE TLE FROM LOCALSTORAGE (so refresh keeps everything)
+         =========================================================== */
+      if (persisted.tle && persisted.tle.l1 && persisted.tle.l2) {
+        try {
+          setTLE(persisted.tle.name, persisted.tle.l1, persisted.tle.l2, { silent: true });
+          setStatus("TLE Restored");
+          showAlert("TLE RESTORED FROM CACHE");
+        } catch (e) {
+          console.warn("[restore] failed:", e);
+        }
+      }
+
+
+      /* ===========================================================
+         HUD UPDATE LOOP
          =========================================================== */
       var hudFrame = 0;
 
       function updateHud() {
         hudFrame++;
 
-        /* Clock displays */
         var nowUTC = new Date();
         $("top-utc").textContent = nowUTC.toISOString().slice(11, 19);
         $("top-met").textContent = formatMET(performance.now() - missionStartMs);
 
-        /* Throttled caches */
         updateStateCache();
         updateCovCache();
 
-        /* Canvas redraws (throttled) */
         if (hudFrame % 2 === 0) drawOrbitArc();
         if (hudFrame % 8 === 0) drawPolarPlot();
 
-        /* No TLE yet */
         if (!satrec) {
           ["lat", "lon", "alt", "spd", "footprint"].forEach(function (id) { $(id).textContent = "—"; });
           $("top-alt").textContent = "— km";
@@ -1941,13 +2338,19 @@
         var lat = state.lat;
         var lon = normLon(state.lon);
         var alt = state.altKm;
+        var velMs = state.speedKmS * 1000;
 
         $("lat").textContent = lat.toFixed(4) + "°";
         $("lon").textContent = lon.toFixed(4) + "°";
         $("alt").textContent = alt.toFixed(2) + " km";
-        $("spd").textContent = (state.speedKmS * 1000).toFixed(2) + " m/s";
+        $("spd").textContent = velMs.toFixed(2) + " m/s";
         $("top-alt").textContent = alt.toFixed(1) + " km";
-        $("top-vel").textContent = (state.speedKmS * 1000).toFixed(0) + " m/s";
+        $("top-vel").textContent = velMs.toFixed(0) + " m/s";
+
+        // Live velocity in orbit-progress card
+        var velKmh = state.speedKmS * 3600;
+        $("orbit-vel").innerHTML =
+          state.speedKmS.toFixed(2) + ' <span class="unit">km/s</span>';
 
         /* Coverage */
         var covKm = (covRadiusSmoothM / 1000).toFixed(0);
@@ -1960,13 +2363,28 @@
           $("tle-age-badge").textContent = ageS < 60 ? ageS + "s" : Math.floor(ageS / 60) + "m";
         }
 
-        /* Orbit progress */
-        if (orbitPeriodMin > 0) {
-          var epochMs = tleReceivedAt ? tleReceivedAt.getTime() : Date.now();
-          var elapsed = (Date.now() - epochMs) / 1000 / 60;
-          orbitProgressAngle = (elapsed / orbitPeriodMin) * (Math.PI * 2);
-          var orbitNum = Math.floor(elapsed / orbitPeriodMin);
-          $("orbit-num-badge").textContent = "#" + (satrec.revnum ? satrec.revnum + orbitNum : orbitNum);
+        /* ---- ACCURATE orbit progress (anchored to TLE epoch) ---- */
+        if (orbitPeriodMin > 0 && tleEpochDate) {
+          var elapsedMin = (Date.now() - tleEpochDate.getTime()) / 60000;
+          var fractional = elapsedMin / orbitPeriodMin;          // total revs since epoch
+          orbitProgressAngle = (fractional % 1) * Math.PI * 2;
+
+          // Orbit number = TLE rev # + completed revs since epoch
+          var revsSinceEpoch = Math.floor(fractional);
+          var orbitNum = (satrec.revnum || 0) + revsSinceEpoch;
+          $("orbit-num-badge").textContent = "#" + orbitNum;
+
+          /* ---- Spacecraft age + distance travelled ---- */
+          if (spacecraftBirthMs) {
+            var ageMs = Date.now() - spacecraftBirthMs;
+            $("orbit-age").textContent = fmtAge(ageMs);
+
+            // Distance travelled = average orbital speed × age
+            // Use current speed as a fair approximation for circular-ish orbits.
+            var avgKmS = state.speedKmS || 7.67;
+            var distKm = avgKmS * (ageMs / 1000);
+            $("orbit-dist").textContent = fmtBigKm(distKm);
+          }
         }
 
         /* GS range & visibility */
@@ -1982,21 +2400,20 @@
           $("polar-elev").textContent = elv.toFixed(1) + "°";
         }
 
-        /* 2D follow */
         if (viewer.scene.mode === Cesium.SceneMode.SCENE2D && follow2D) {
           viewer.camera.setView({
             destination: Cesium.Cartesian3.fromDegrees(state.lon, state.lat, FOLLOW2D_HEIGHT_M)
           });
         }
 
-        /* Periodic pass refresh */
         if (hudFrame % 3600 === 0) computeAndCachePass();
       }
 
       viewer.scene.postRender.addEventListener(updateHud);
       setInterval(appendSamplesAhead, APPEND_EVERY_MS);
 
-      /* Polar track sampling (1Hz) */
+      /* Polar track sampling (1Hz) — also persisted */
+      var polarPersistTick = 0;
       setInterval(function () {
         if (!satrec) return;
 
@@ -2019,6 +2436,12 @@
         if (elev > -20) {
           polarTrack.push({ elev: Math.max(-90, elev), az: (az + 360) % 360 });
           if (polarTrack.length > 200) polarTrack.shift();
+        }
+
+        // Persist every 10 seconds
+        polarPersistTick++;
+        if (polarPersistTick % 10 === 0) {
+          savePersisted({ polarTrack: polarTrack });
         }
       }, 1000);
 
@@ -2106,8 +2529,9 @@
       mqttClient.on("connect", function () {
         setStatus("TLE " + (satrec ? "Loaded" : "Waiting"));
         setLive("LIVE");
-        mqttClient.subscribe(TOPIC_TLE, { qos: 1 });
-        mqttClient.subscribe(TOPIC_IMU, { qos: 0 });
+        mqttClient.subscribe(TOPIC_TLE,  { qos: 1 });
+        mqttClient.subscribe(TOPIC_IMU,  { qos: 0 });
+        mqttClient.subscribe(TOPIC_DATA, { qos: 1 });   // <-- NEW
       });
 
       mqttClient.on("message", function (topic, payload) {
@@ -2133,8 +2557,35 @@
 
             if (!imuZero) {
               imuZero = { roll: imu.roll, pitch: imu.pitch, yaw: imu.yaw };
+              savePersisted({ imuZero: imuZero });
             }
           } catch (e) { /* ignore parse errors */ }
+          return;
+        }
+
+        if (topic === TOPIC_DATA) {
+          // Fire on ANY message on cubesat/data, but if the payload is "1"
+          // (or {"value":1} / {"data":1}) treat it as the canonical trigger.
+          var trigger = true;
+          var trimmed = msg.trim();
+
+          if (trimmed === "0") {
+            trigger = false;
+          } else {
+            try {
+              var j = JSON.parse(trimmed);
+              if (j != null && typeof j === "object") {
+                var v = j.value != null ? j.value
+                      : j.data  != null ? j.data
+                      : j.flag  != null ? j.flag
+                      : 1;
+                if (Number(v) === 0) trigger = false;
+              }
+            } catch (e) { /* not JSON, that's fine */ }
+          }
+
+          if (trigger) onDataPacket(trimmed);
+          return;
         }
       });
 
@@ -2161,14 +2612,11 @@
 
 
       /* ===========================================================
-         EPOCH DISPLAY (bottom bar, every 5s)
+         BOTTOM-BAR EPOCH (every 5 s)
          =========================================================== */
       setInterval(function () {
-        if (satrec) {
-          var yr = satrec.epochyr < 57 ? satrec.epochyr + 2000 : satrec.epochyr + 1900;
-          var epoch = new Date(Date.UTC(yr, 0, 1));
-          epoch.setUTCDate(epoch.getUTCDate() + satrec.epochdays - 1);
-          $("bottom-epoch").textContent = epoch.toISOString().slice(0, 19) + " UTC";
+        if (satrec && tleEpochDate) {
+          $("bottom-epoch").textContent = tleEpochDate.toISOString().slice(0, 19) + " UTC";
         } else {
           $("bottom-epoch").textContent = "—";
         }
