@@ -372,57 +372,66 @@
     .kv-v.amber { color: var(--amber); }
     .kv-v.red   { color: var(--red); }
 
-    /* Mini row used inside dense orbital-elements grid */
+    /* ================================================================
+       ORBIT-PROGRESS CARD — dense numeric layout
+       Designed so values get the space they need and labels never push
+       them into wrap. Two-column flex with locked label width and
+       right-aligned, non-shrinking values.
+       ================================================================ */
     .kv-mini {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding: 5px 0;
+      align-items: baseline;
+      gap: 10px;
+      padding: 6px 0;
       border-top: 1px solid rgba(255, 255, 255, 0.04);
     }
-    .kv-mini:first-child { border-top: none; padding-top: 1px; }
+    .kv-mini:first-child { border-top: none; padding-top: 2px; }
+
     .kv-mini-k {
-      font: 600 9px/1 var(--mono);
+      font: 600 9px/1.2 var(--mono);
       letter-spacing: 0.12em;
       color: var(--txt3);
       text-transform: uppercase;
+      flex: 0 0 auto;
+      white-space: nowrap;
     }
+
     .kv-mini-v {
-      font: 700 11px/1 var(--mono);
+      font: 700 11px/1.2 var(--mono);
       color: var(--txt);
       font-variant-numeric: tabular-nums;
+      text-align: right;
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .kv-mini-v .unit {
       color: var(--txt3);
       font-weight: 500;
-      margin-left: 3px;
+      margin-left: 4px;
       font-size: 9px;
+      letter-spacing: 0.06em;
     }
 
-    /* Orbit-progress numeric stack (Period / Mean Motion / Inclination on separate lines) */
-    .orbit-summary {
-      margin-top: 8px;
+    /* The three logical sections each get their own divider */
+    .orbit-section {
+      margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
-
-    /* Secondary orbital params section (apogee/perigee/eccen/velocity) */
-    .orbit-2col {
+    .orbit-section:first-of-type {
       margin-top: 8px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
 
-    /* Footer with epoch + age */
-    .orbit-footer {
-      margin-top: 8px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    /* Epoch row: long ISO string needs slightly smaller value so it fits
+       cleanly without ellipsis on a 282px-wide panel. */
+    #orbit-epoch {
+      font-size: 10px;
+      letter-spacing: 0.02em;
     }
-    .orbit-footer .kv-mini {
-      border-top: 1px solid rgba(255, 255, 255, 0.04);
-    }
-    .orbit-footer .kv-mini:first-child { border-top: none; }
 
     /* ================================================================
        BUTTONS
@@ -806,17 +815,17 @@
       </div>
     </div>
 
-    <!-- Orbit Progress (EXPANDED) -->
+    <!-- Orbit Progress -->
     <div class="panel-card">
       <div class="card-header">
         <span class="card-title">Orbit Progress</span>
         <span class="card-badge" id="orbit-num-badge">#—</span>
       </div>
-      <div class="card-body" style="padding:10px 13px 12px;">
-        <canvas id="orbit-arc-canvas" width="240" height="125"></canvas>
+      <div class="card-body" style="padding:10px 13px 13px;">
+        <canvas id="orbit-arc-canvas" width="240" height="118"></canvas>
 
         <!-- Primary orbital params -->
-        <div class="orbit-summary">
+        <div class="orbit-section">
           <div class="kv-mini"><div class="kv-mini-k">Period</div>      <div class="kv-mini-v" id="orbit-period">—</div></div>
           <div class="kv-mini"><div class="kv-mini-k">Mean Motion</div> <div class="kv-mini-v" id="orbit-mm">—</div></div>
           <div class="kv-mini"><div class="kv-mini-k">Inclination</div> <div class="kv-mini-v" id="orbit-inc">—</div></div>
@@ -824,41 +833,23 @@
         </div>
 
         <!-- Apogee / Perigee / Eccentricity / Velocity -->
-        <div class="orbit-2col">
+        <div class="orbit-section">
           <div class="kv-mini"><div class="kv-mini-k">Apogee</div>      <div class="kv-mini-v" id="orbit-apogee">—</div></div>
           <div class="kv-mini"><div class="kv-mini-k">Perigee</div>     <div class="kv-mini-v" id="orbit-perigee">—</div></div>
-          <div class="kv-mini"><div class="kv-mini-k">Eccen.</div>      <div class="kv-mini-v" id="orbit-ecc">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">Eccentricity</div><div class="kv-mini-v" id="orbit-ecc">—</div></div>
           <div class="kv-mini"><div class="kv-mini-k">Velocity</div>    <div class="kv-mini-v" id="orbit-vel">—</div></div>
         </div>
 
         <!-- Epoch / Age / Distance Travelled -->
-        <div class="orbit-footer">
-          <div class="kv-mini">
-            <div class="kv-mini-k">Epoch</div>
-            <div class="kv-mini-v" id="orbit-epoch" style="font-size:9.5px;">—</div>
-          </div>
-          <div class="kv-mini">
-            <div class="kv-mini-k">Spacecraft Age</div>
-            <div class="kv-mini-v" id="orbit-age">—</div>
-          </div>
-          <div class="kv-mini">
-            <div class="kv-mini-k">Dist. Travelled</div>
-            <div class="kv-mini-v" id="orbit-dist">—</div>
-          </div>
+        <div class="orbit-section">
+          <div class="kv-mini"><div class="kv-mini-k">Epoch</div>          <div class="kv-mini-v" id="orbit-epoch">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">Spacecraft Age</div> <div class="kv-mini-v" id="orbit-age">—</div></div>
+          <div class="kv-mini"><div class="kv-mini-k">Dist. Travelled</div><div class="kv-mini-v" id="orbit-dist">—</div></div>
         </div>
       </div>
     </div>
 
-    <!-- TLE Data -->
-    <div class="panel-card">
-      <div class="card-header">
-        <span class="card-title">TLE Data</span>
-        <span class="card-badge" id="tle-age-badge">—</span>
-      </div>
-      <div class="card-body">
-        <div id="tle-display">Waiting for TLE via MQTT…</div>
-      </div>
-    </div>
+    <!-- TLE Data moved to right panel -->
 
   </div>
 
@@ -912,6 +903,17 @@
         <button class="mc-btn" id="btn-planner" style="width:100%; margin-top:10px;">
           OPEN PASS PLANNER
         </button>
+      </div>
+    </div>
+
+    <!-- TLE Data -->
+    <div class="panel-card">
+      <div class="card-header">
+        <span class="card-title">TLE Data</span>
+        <span class="card-badge" id="tle-age-badge">—</span>
+      </div>
+      <div class="card-body">
+        <div id="tle-display">Waiting for TLE via MQTT…</div>
       </div>
     </div>
 
@@ -1872,9 +1874,20 @@
       var arcCanvas = $("orbit-arc-canvas");
       var arcCtx = arcCanvas.getContext("2d");
 
+      // High-DPI canvas: scale backing store, keep CSS size stable
+      (function setupArcCanvasHiDPI() {
+        var cssW = arcCanvas.width;
+        var cssH = arcCanvas.height;
+        arcCanvas.style.width  = cssW + "px";
+        arcCanvas.style.height = cssH + "px";
+        arcCanvas.width  = Math.round(cssW * DPR);
+        arcCanvas.height = Math.round(cssH * DPR);
+        arcCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      })();
+
       function drawOrbitArc() {
-        var W = arcCanvas.width;
-        var H = arcCanvas.height;
+        var W = arcCanvas.width  / DPR;
+        var H = arcCanvas.height / DPR;
         arcCtx.clearRect(0, 0, W, H);
 
         var cx = W / 2;
@@ -1943,9 +1956,20 @@
       var polarCtx = polarCanvas.getContext("2d");
       var polarTrack = persisted.polarTrack || [];  // restore from storage
 
+      // High-DPI polar canvas
+      (function setupPolarCanvasHiDPI() {
+        var cssW = polarCanvas.width;
+        var cssH = polarCanvas.height;
+        polarCanvas.style.width  = cssW + "px";
+        polarCanvas.style.height = cssH + "px";
+        polarCanvas.width  = Math.round(cssW * DPR);
+        polarCanvas.height = Math.round(cssH * DPR);
+        polarCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      })();
+
       function drawPolarPlot() {
-        var W = polarCanvas.width;
-        var H = polarCanvas.height;
+        var W = polarCanvas.width  / DPR;
+        var H = polarCanvas.height / DPR;
         polarCtx.clearRect(0, 0, W, H);
 
         var cx = W / 2;
@@ -2262,8 +2286,6 @@
           ? Cesium.Math.toDegrees(satrec.inclo).toFixed(2) + "°" : "—";
         $("orbit-raan").textContent = satrec.nodeo
           ? Cesium.Math.toDegrees(satrec.nodeo).toFixed(2) + "°" : "—";
-        $("orbit-period").textContent = orbitPeriodMin
-          ? orbitPeriodMin.toFixed(2) + ' <span class="unit">min</span>' : "—";
         $("orbit-period").innerHTML = orbitPeriodMin
           ? orbitPeriodMin.toFixed(2) + ' <span class="unit">min</span>' : "—";
         $("orbit-mm").innerHTML = meanMotionRevPerDay
