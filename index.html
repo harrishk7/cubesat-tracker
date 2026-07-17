@@ -1088,7 +1088,9 @@
       /* ===========================================================
          CONFIGURATION
          =========================================================== */
-      const MODEL_URI = "./assets/CubeSat.glb";
+      // Uncompressed GLB: unlike the original Draco-only asset, this loads
+      // reliably from static hosts and does not depend on a decoder worker.
+      const MODEL_URI = "./assets/CubeSat-cesium.glb";
 
       const PERF = {
         STATE_HZ: 25,
@@ -1773,13 +1775,15 @@
         orientation: imuOrientation,
         model: {
           uri: MODEL_URI,
-          minimumPixelSize: 70,
-          maximumScale: 80000,
+          minimumPixelSize: 118,
+          maximumScale: 200000,
+          silhouetteColor: Cesium.Color.fromCssColorString("#7dd3fc").withAlpha(0.8),
+          silhouetteSize: 1.5,
           shadows: Cesium.ShadowMode.DISABLED
         },
         point: {
-          pixelSize: 9,
-          color: Cesium.Color.WHITE,
+          pixelSize: 11,
+          color: Cesium.Color.fromCssColorString("#7dd3fc"),
           outlineColor: Cesium.Color.BLACK,
           outlineWidth: 2
         },
