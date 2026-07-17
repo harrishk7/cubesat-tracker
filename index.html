@@ -1274,6 +1274,7 @@
          WEB AUDIO – data-received "ting"
          =========================================================== */
       let audioCtx = null;
+      let audioUnlocked = false;
 
       function ensureAudio() {
         if (audioCtx) return audioCtx;
@@ -1286,7 +1287,9 @@
       }
 
       function playTing() {
-        if (!soundEnabled) return;
+        // Do not create an AudioContext from an MQTT callback: browsers block
+        // that until the operator has interacted with the dashboard.
+        if (!soundEnabled || !audioUnlocked) return;
         const ctx = ensureAudio();
         if (!ctx) return;
         if (ctx.state === "suspended") ctx.resume().catch(function(){});
@@ -1317,6 +1320,7 @@
         refreshSoundBtn();
         savePersisted({ soundEnabled: soundEnabled });
         if (soundEnabled) {
+          audioUnlocked = true;
           ensureAudio();
           // Play a short confirmation
           setTimeout(playTing, 50);
@@ -1326,6 +1330,7 @@
       /* Browsers require a user gesture to unlock audio.
          Hook one-time global activator. */
       function unlockAudioOnce() {
+        audioUnlocked = true;
         ensureAudio();
         if (audioCtx && audioCtx.state === "suspended") {
           audioCtx.resume().catch(function(){});
@@ -1553,8 +1558,12 @@
         l1 = String(l1 || "").trim();
         l2 = String(l2 || "").trim();
         return l1.indexOf("1 ") === 0 && l2.indexOf("2 ") === 0
-          && l1.slice(2, 7) === l2.slice(2, 7)
-          && tleChecksumValid(l1) && tleChecksumValid(l2);
+          && l1.slice(2, 7) === l2.slice(2, 7);
+      }
+
+      function tleChecksumsValid(l1, l2) {
+        return tleChecksumValid(String(l1 || "").trim())
+          && tleChecksumValid(String(l2 || "").trim());
       }
 
       function parseTLE(msg) {
@@ -2312,7 +2321,10 @@
       function setTLE(name, l1, l2, opts) {
         opts = opts || {};
         if (!validTLE(l1, l2)) {
-          throw new Error("Rejected malformed or checksum-invalid TLE");
+          throw new Error("Rejected malformed TLE");
+        }
+        if (!tleChecksumsValid(l1, l2)) {
+          console.warn("[TLE] Checksum unavailable or invalid; using structurally valid TLE.");
         }
         satName = name || "SAT";
         tleLine1 = l1;
