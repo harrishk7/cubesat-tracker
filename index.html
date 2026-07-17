@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>CubeSat Tracker</title>
+  <title>TOSPACE CubeSat Tracker</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <!-- Cesium -->
@@ -26,7 +26,7 @@
       --mono: 'JetBrains Mono', ui-monospace, monospace;
       --sans: 'Outfit', system-ui, sans-serif;
 
-      --glass:      rgba(5, 8, 13, 0.78);
+      --glass:      rgba(10, 12, 20, 0.52);
       --glass-lite: rgba(255, 255, 255, 0.025);
 
       --bdr:   rgba(255, 255, 255, 0.10);
@@ -35,8 +35,7 @@
       --txt:    rgba(255, 255, 255, 0.92);
       --txt2:   rgba(255, 255, 255, 0.60);
       --txt3:   rgba(255, 255, 255, 0.38);
-      --accent: #e8f3ff;
-      --ice: #7dd3fc;
+      --accent: rgba(255, 255, 255, 0.88);
 
       --green: #34d399;
       --amber: #fbbf24;
@@ -53,7 +52,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #02050a;
+      background: #000;
       font-family: var(--sans);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -87,9 +86,11 @@
       inset: 0;
       pointer-events: none;
       z-index: 2;
-      background:
-        linear-gradient(90deg, rgba(2, 5, 10, 0.30), transparent 22%, transparent 78%, rgba(2, 5, 10, 0.30)),
-        radial-gradient(ellipse at center, transparent 48%, rgba(0, 0, 0, 0.60) 100%);
+      background: radial-gradient(
+        ellipse at center,
+        transparent 55%,
+        rgba(0, 0, 0, 0.45) 100%
+      );
     }
 
     /* ================================================================
@@ -104,7 +105,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 22px;
-      background: linear-gradient(90deg, rgba(4, 8, 14, 0.94), rgba(7, 12, 19, 0.78));
+      background: rgba(0, 0, 0, 0.40);
       border-bottom: 1px solid var(--bdr);
       backdrop-filter: blur(28px);
       -webkit-backdrop-filter: blur(28px);
@@ -116,11 +117,16 @@
       gap: 16px;
     }
 
-    #mission-name {
-      font: 800 14px/1 var(--mono);
-      letter-spacing: 0.20em;
-      text-transform: uppercase;
-      color: var(--txt);
+    #mission-logo {
+      display: block;
+      width: 164px;
+      max-width: 22vw;
+      height: auto;
+      max-height: 27px;
+      object-fit: contain;
+      object-position: left center;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .top-divider {
@@ -160,6 +166,37 @@
       font: 700 13px/1 var(--mono);
       color: var(--txt);
       font-variant-numeric: tabular-nums;
+    }
+
+    .mission-time-stat {
+      min-width: 142px;
+    }
+
+    .mission-countdown {
+      font-size: 11px;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+      transition:
+        color 0.25s ease,
+        text-shadow 0.25s ease;
+    }
+
+    .mission-countdown.before {
+      color: var(--red);
+      text-shadow: 0 0 10px rgba(248, 113, 113, 0.28);
+    }
+
+    .mission-countdown.after {
+      color: var(--green);
+      text-shadow: 0 0 10px rgba(52, 211, 153, 0.28);
+    }
+
+    .mission-target {
+      margin-top: 3px;
+      color: rgba(255, 255, 255, 0.32);
+      font: 600 7px/1 var(--mono);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
     }
 
     #topbar-right {
@@ -294,19 +331,19 @@
        PANEL CARD
        ================================================================ */
     .panel-card {
-      border-radius: 6px;
+      border-radius: 14px;
       background: var(--glass);
       border: 1px solid var(--bdr);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.035),
-        0 12px 32px rgba(0, 0, 0, 0.34);
+        0 0 20px rgba(255, 255, 255, 0.012),
+        0 8px 32px rgba(0, 0, 0, 0.30);
       overflow: hidden;
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       transition: border-color 0.3s ease;
     }
     .panel-card:hover {
-      border-color: rgba(125, 211, 252, 0.28);
+      border-color: var(--bdr-h);
     }
 
     .card-header {
@@ -315,13 +352,13 @@
       justify-content: space-between;
       padding: 10px 13px 9px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      background: linear-gradient(90deg, rgba(125, 211, 252, 0.07), rgba(255, 255, 255, 0.015) 42%);
+      background: rgba(255, 255, 255, 0.02);
     }
 
     .card-title {
       font: 700 10px/1 var(--mono);
       letter-spacing: 0.20em;
-      color: var(--ice);
+      color: var(--txt2);
       text-transform: uppercase;
     }
 
@@ -329,9 +366,9 @@
       font: 600 9px/1 var(--mono);
       letter-spacing: 0.10em;
       padding: 3px 8px;
-      border-radius: 3px;
-      background: rgba(125, 211, 252, 0.07);
-      border: 1px solid rgba(125, 211, 252, 0.16);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
       color: var(--txt2);
     }
 
@@ -443,7 +480,7 @@
     .mc-btn {
       flex: 1;
       padding: 9px 6px;
-      border-radius: 3px;
+      border-radius: 8px;
       border: 1px solid var(--bdr);
       background: rgba(255, 255, 255, 0.025);
       color: var(--txt3);
@@ -462,10 +499,10 @@
       transform: translateY(-1px);
     }
     .mc-btn.active {
-      background: rgba(125, 211, 252, 0.13);
-      border-color: rgba(125, 211, 252, 0.55);
-      color: var(--ice);
-      box-shadow: inset 0 0 16px rgba(125, 211, 252, 0.06);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: var(--txt);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.03);
     }
 
     /* ================================================================
@@ -518,7 +555,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 18px;
-      background: linear-gradient(90deg, rgba(4, 8, 14, 0.94), rgba(7, 12, 19, 0.78));
+      background: rgba(0, 0, 0, 0.40);
       border-top: 1px solid var(--bdr);
       backdrop-filter: blur(28px);
       -webkit-backdrop-filter: blur(28px);
@@ -679,6 +716,311 @@
       text-transform: uppercase;
     }
 
+
+    /* ================================================================
+       COMMAND CENTER
+       ================================================================ */
+    .command-center-card {
+      overflow: visible;
+    }
+
+    #command-center-toggle {
+      width: 100%;
+      border: 0;
+      color: inherit;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    #command-center-toggle:hover {
+      background: rgba(52, 211, 153, 0.045);
+    }
+
+    #command-center-toggle .card-title {
+      color: rgba(110, 255, 174, 0.88);
+    }
+
+    #command-center-chevron {
+      display: inline-block;
+      margin-left: 5px;
+      transition: transform 0.25s ease;
+    }
+
+    #command-center-toggle[aria-expanded="true"] #command-center-chevron {
+      transform: rotate(180deg);
+    }
+
+    #command-center-shell {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transform: translateY(-6px);
+      transition:
+        max-height 0.38s cubic-bezier(.22,.8,.25,1),
+        opacity 0.22s ease,
+        transform 0.28s ease;
+    }
+
+    #command-center-shell.open {
+      max-height: 520px;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .terminal-window {
+      position: relative;
+      margin: 0;
+      background:
+        linear-gradient(rgba(12, 255, 120, 0.018) 1px, transparent 1px),
+        #020604;
+      background-size: 100% 4px;
+      border-top: 1px solid rgba(92, 255, 159, 0.16);
+      box-shadow:
+        inset 0 0 34px rgba(15, 255, 121, 0.025),
+        inset 0 1px 0 rgba(255,255,255,0.02);
+      font-family: var(--mono);
+    }
+
+    .terminal-titlebar {
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 10px;
+      border-bottom: 1px solid rgba(92, 255, 159, 0.14);
+      background: rgba(47, 255, 127, 0.035);
+      color: rgba(147, 255, 191, 0.65);
+      font: 700 8px/1 var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .terminal-leds {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    .terminal-led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(60, 255, 137, 0.35);
+      box-shadow: 0 0 7px rgba(60, 255, 137, 0.22);
+    }
+
+    #command-mode-badge {
+      color: rgba(255,255,255,0.52);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #terminal-output {
+      height: 210px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 10px 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(85,255,155,0.22) transparent;
+      color: #77ffae;
+      font: 500 9px/1.6 var(--mono);
+      word-break: break-word;
+      user-select: text;
+    }
+
+    #terminal-output::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #terminal-output::-webkit-scrollbar-thumb {
+      background: rgba(85,255,155,0.22);
+      border-radius: 10px;
+    }
+
+    .terminal-line {
+      min-height: 14px;
+      white-space: pre-wrap;
+      text-shadow: 0 0 8px rgba(75,255,145,0.10);
+    }
+
+    .terminal-line.command {
+      color: #d9ffe7;
+    }
+
+    .terminal-line.info {
+      color: #8ad9ff;
+    }
+
+    .terminal-line.success {
+      color: #58ff9b;
+    }
+
+    .terminal-line.warning {
+      color: #ffd66b;
+    }
+
+    .terminal-line.error {
+      color: #ff7777;
+    }
+
+    .terminal-line.muted {
+      color: rgba(154, 255, 195, 0.42);
+    }
+
+    #quick-command-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+      padding: 7px 8px 8px;
+      border-top: 1px solid rgba(92, 255, 159, 0.10);
+      border-bottom: 1px solid rgba(92, 255, 159, 0.10);
+      background: rgba(255,255,255,0.012);
+    }
+
+    .quick-command {
+      min-width: 0;
+      padding: 6px 5px;
+      border: 1px solid rgba(89,255,157,0.14);
+      border-radius: 3px;
+      background: rgba(57,255,137,0.025);
+      color: rgba(138,255,182,0.62);
+      cursor: pointer;
+      font: 700 8px/1 var(--mono);
+      letter-spacing: 0.02em;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: 0.16s ease;
+    }
+
+    .quick-command:hover {
+      color: #baffd2;
+      border-color: rgba(89,255,157,0.35);
+      background: rgba(57,255,137,0.07);
+    }
+
+    .quick-command.emergency {
+      color: rgba(255, 126, 126, 0.78);
+      border-color: rgba(255, 100, 100, 0.20);
+    }
+
+    .quick-command.emergency:hover {
+      color: #ffaaaa;
+      border-color: rgba(255, 100, 100, 0.45);
+      background: rgba(255, 75, 75, 0.06);
+    }
+
+    #terminal-form {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 37px;
+      padding: 5px 9px 7px;
+      background: #020604;
+    }
+
+    #terminal-prompt {
+      flex: 0 0 auto;
+      color: #73ffac;
+      font: 700 10px/1 var(--mono);
+      text-shadow: 0 0 8px rgba(75,255,145,0.30);
+    }
+
+    #terminal-input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #e6ffed;
+      caret-color: #67ff9f;
+      font: 600 10px/1.35 var(--mono);
+    }
+
+    #terminal-input::placeholder {
+      color: rgba(129,255,176,0.25);
+    }
+
+    #terminal-input:disabled {
+      opacity: 0.45;
+      cursor: wait;
+    }
+
+    @media (max-width: 540px) {
+      #terminal-output {
+        height: 180px;
+        font-size: 8px;
+      }
+
+      #quick-command-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+
+    /* Keep every Command Center element proportional to its card width. */
+    .command-center-card,
+    #command-center-shell,
+    .terminal-window,
+    #terminal-output,
+    #quick-command-grid,
+    #terminal-form {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    #command-center-shell.open {
+      max-height: min(560px, calc(100vh - 170px));
+    }
+
+    #quick-command-grid {
+      align-items: stretch;
+      grid-auto-rows: minmax(27px, auto);
+    }
+
+    .quick-command {
+      width: 100%;
+      height: 100%;
+      min-height: 27px;
+      display: flex;
+      align-items: center;
+    }
+
+    #terminal-form {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      border-top: 1px solid rgba(92, 255, 159, 0.10);
+    }
+
+    @media (max-height: 760px) {
+      #terminal-output {
+        height: 155px;
+      }
+
+      #command-center-shell.open {
+        max-height: min(455px, calc(100vh - 150px));
+      }
+    }
+
+    @media (max-width: 420px) {
+      #quick-command-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        padding: 6px;
+      }
+
+      .quick-command {
+        font-size: 7px;
+        padding: 6px 4px;
+      }
+    }
+
     /* ================================================================
        ALERT STRIP
        ================================================================ */
@@ -717,29 +1059,39 @@
 
     #row2dOpts { display: none; }
 
-    /* Compact command-center layout for tablets and phones. */
-    @media (max-width: 760px) {
-      #topbar { height: 46px; padding: 0 12px; }
-      #mission-phase, #topbar-center .top-divider, #topbar-center .top-stat:nth-of-type(n+3), #data-pulse-text { display: none; }
-      #topbar-center { gap: 10px; }
-      #left-panel, #right-panel { top: 56px; width: min(44vw, 270px); max-height: calc(100vh - 102px); }
-      #left-panel { left: 8px; }
-      #right-panel { right: 8px; }
-      #bottombar { height: 34px; padding: 0 10px; }
-      .bottom-item:nth-child(n+3), .bottom-sep:nth-child(n+2) { display: none; }
-    }
+    @media (max-width: 900px) {
+      #topbar {
+        padding: 0 12px;
+      }
 
-    @media (max-width: 540px) {
-      #mission-name { font-size: 11px; }
-      #topbar-center { display: none; }
-      #left-panel, #right-panel { width: calc(50vw - 12px); gap: 6px; }
-      .panel-card { border-radius: 4px; }
-      .card-body { padding: 9px 10px 10px; }
-      #orbit-arc-canvas { max-width: 100%; height: auto !important; }
-      #polar-canvas { max-width: 100%; height: auto !important; }
-      #right-panel .panel-card:nth-child(3) { display: none; }
-      .kv-k { font-size: 8px; letter-spacing: 0.08em; }
-      .kv-v { font-size: 10px; }
+      #topbar-left {
+        gap: 10px;
+      }
+
+      #mission-logo {
+        width: 132px;
+        max-width: 25vw;
+      }
+
+      #topbar-center {
+        gap: 11px;
+      }
+
+      .top-stat-v {
+        font-size: 11px;
+      }
+
+      .mission-time-stat {
+        min-width: 122px;
+      }
+
+      .mission-countdown {
+        font-size: 9px;
+      }
+
+      .mission-target {
+        font-size: 6px;
+      }
     }
   </style>
 </head>
@@ -759,7 +1111,7 @@
        ============================================================ -->
   <div id="topbar">
     <div id="topbar-left">
-      <span id="mission-name">CUBESAT TRACKER</span>
+      <img id="mission-logo" src="./assets/logo.png" alt="TOSPACE" />
       <div class="top-divider"></div>
       <span id="mission-phase">MISSION ACTIVE</span>
     </div>
@@ -771,8 +1123,19 @@
       </div>
       <div class="top-divider"></div>
       <div class="top-stat">
-        <div class="top-stat-k">MET</div>
-        <div class="top-stat-v" id="top-met">00:00:00</div>
+        <div class="top-stat-k">IST</div>
+        <div class="top-stat-v" id="top-ist">--:--:--</div>
+      </div>
+      <div class="top-divider"></div>
+      <div
+        class="top-stat mission-time-stat"
+        title="Mission epoch: 18 July 2026, 11:30 AM IST"
+      >
+        <div class="top-stat-k">Mission Time</div>
+        <div class="top-stat-v mission-countdown before" id="mission-time">
+          T- 00D 00:00:00
+        </div>
+        <div class="mission-target">18 JUL 26 · 11:30 IST</div>
       </div>
       <div class="top-divider"></div>
       <div class="top-stat">
@@ -782,7 +1145,7 @@
       <div class="top-divider"></div>
       <div class="top-stat">
         <div class="top-stat-k">VEL</div>
-        <div class="top-stat-v" id="top-vel">— m/s</div>
+        <div class="top-stat-v" id="top-vel">— km/s</div>
       </div>
     </div>
 
@@ -913,7 +1276,7 @@
       </div>
       <div class="card-body">
         <div class="kv">
-          <div class="kv-k">Next GS Pass</div>
+          <div class="kv-k">Next GS Pass · IST</div>
           <div class="kv-v" id="next-pass-time" style="font-size:10px;">—</div>
         </div>
         <div class="kv">
@@ -941,6 +1304,66 @@
       </div>
     </div>
 
+    <!-- Command Center -->
+    <div class="panel-card command-center-card">
+      <button
+        class="card-header"
+        id="command-center-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="command-center-shell"
+      >
+        <span class="card-title">Command Center</span>
+        <span class="card-badge">
+          CONSOLE <span id="command-center-chevron">⌄</span>
+        </span>
+      </button>
+
+      <div id="command-center-shell" aria-hidden="true">
+        <div class="terminal-window">
+          <div class="terminal-titlebar">
+            <span>OBC://COMMAND_INTERFACE</span>
+            <span id="command-mode-badge">ACTIVE</span>
+            <span class="terminal-leds" aria-hidden="true">
+              <span class="terminal-led"></span>
+              <span class="terminal-led"></span>
+              <span class="terminal-led"></span>
+            </span>
+          </div>
+
+          <div id="terminal-output" role="log" aria-live="polite">
+            <div class="terminal-line success">&gt;&gt;&gt; command center ready</div>
+            <div class="terminal-line muted">&gt;&gt;&gt; type /help or choose a quick command</div>
+          </div>
+
+          <div id="quick-command-grid" aria-label="Quick commands">
+            <button class="quick-command" type="button" data-command="/ping">/ping</button>
+            <button class="quick-command" type="button" data-command="/dump reg.">/dump reg.</button>
+            <button class="quick-command" type="button" data-command="/dump schdl.">/dump schdl.</button>
+            <button class="quick-command" type="button" data-command="/movement">/movement</button>
+            <button class="quick-command" type="button" data-command="/morse rx">/morse rx</button>
+            <button class="quick-command" type="button" data-command="/morse tx">/morse tx</button>
+            <button class="quick-command" type="button" data-command="/voice">/voice</button>
+            <button class="quick-command" type="button" data-command="/safe">/safe</button>
+            <button class="quick-command" type="button" data-command="/active">/active</button>
+            <button class="quick-command emergency" type="button" data-command="/emergency">/emergency</button>
+          </div>
+
+          <form id="terminal-form" autocomplete="off">
+            <span id="terminal-prompt">&gt;&gt;&gt;</span>
+            <input
+              id="terminal-input"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="enter command"
+              aria-label="Command center input"
+            />
+          </form>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- ============================================================
@@ -950,11 +1373,11 @@
     <div style="display:flex; align-items:center; gap:14px;">
       <div class="bottom-item">
         <div class="bottom-k">GS</div>
-        <div class="bottom-v">Chennai · 13.00°N 80.20°E</div>
+        <div class="bottom-v">Chennai</div>
       </div>
       <div class="bottom-sep"></div>
       <div class="bottom-item">
-        <div class="bottom-k">EPOCH</div>
+        <div class="bottom-k">EPOCH · IST</div>
         <div class="bottom-v" id="bottom-epoch">—</div>
       </div>
     </div>
@@ -1088,18 +1511,15 @@
       /* ===========================================================
          CONFIGURATION
          =========================================================== */
-      // Uncompressed GLB: unlike the original Draco-only asset, this loads
-      // reliably from static hosts and does not depend on a decoder worker.
-      const MODEL_URI = "./assets/CubeSat-cesium.glb";
+      const MODEL_URI = "./assets/cubesat.glb";
 
       const PERF = {
         STATE_HZ: 25,
         COVER_HZ: 8,
-        // Dense SGP4 samples prevent visible interpolation drift in the path.
-        SAMPLE_STEP_SEC: 2,
+        SAMPLE_STEP_SEC: 5,
         ENABLE_LIGHTING: true,
-        MAX_SSE: 1.25,
-        TILE_CACHE: 750,
+        MAX_SSE: 2.0,
+        TILE_CACHE: 600,
         FXAA: true
       };
 
@@ -1124,15 +1544,17 @@
       /* Orbit sampling */
       const SAMPLE_PAST_SEC = 70 * 60;
       const SAMPLE_FUTURE_SEC = 70 * 60;
-      // Preserve the full future trail for long-running sessions.
-      const APPEND_AHEAD_SEC = SAMPLE_FUTURE_SEC;
+      const APPEND_AHEAD_SEC = 240;
       const APPEND_EVERY_MS = 250;
 
       /* Coverage */
       const MIN_ELEV_DEG = 10;
       const COVER_SMOOTH = 0.14;
       const COVER_POINTS = 96;
-      const COVER_MAX_M = 6500000;
+
+      // Fixed operational coverage footprint: approximately 500 km radius.
+      const COVER_RADIUS_M = 500000;
+      const COVER_PULSE_M = 10000;
 
       /* IMU state */
       const imu = { roll: 0, pitch: 0, yaw: 0 };
@@ -1231,6 +1653,68 @@
         return Math.round(km) + " km";
       }
 
+      /* All dashboard dates and operational times use IST.
+         The top-bar clock remains UTC by design. */
+      const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+      // Mission epoch: 18 July 2026 at 11:30 AM Indian Standard Time.
+      // The explicit +05:30 offset keeps the event independent of device timezone.
+      const MISSION_EPOCH = new Date("2026-07-18T11:30:00+05:30");
+
+      function formatMissionDuration(milliseconds) {
+        var totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+        var days = Math.floor(totalSeconds / 86400);
+        var hours = Math.floor((totalSeconds % 86400) / 3600);
+        var minutes = Math.floor((totalSeconds % 3600) / 60);
+        var seconds = totalSeconds % 60;
+
+        return (
+          String(days).padStart(2, "0") + "D " +
+          String(hours).padStart(2, "0") + ":" +
+          String(minutes).padStart(2, "0") + ":" +
+          String(seconds).padStart(2, "0")
+        );
+      }
+
+      function updateMissionTime(now) {
+        var element = $("mission-time");
+        if (!element) return;
+
+        var deltaMs = now.getTime() - MISSION_EPOCH.getTime();
+        var hasStarted = deltaMs >= 0;
+
+        element.textContent =
+          (hasStarted ? "T+ " : "T- ") +
+          formatMissionDuration(Math.abs(deltaMs));
+
+        element.classList.toggle("before", !hasStarted);
+        element.classList.toggle("after", hasStarted);
+
+        element.setAttribute(
+          "aria-label",
+          (hasStarted
+            ? "Mission elapsed time "
+            : "Mission countdown ") +
+          formatMissionDuration(Math.abs(deltaMs))
+        );
+      }
+
+      function asIST(date) {
+        return date ? new Date(date.getTime() + IST_OFFSET_MS) : null;
+      }
+
+      function fmtISTTime(date) {
+        var d = asIST(date);
+        return d ? d.toISOString().slice(11, 19) + " IST" : "—";
+      }
+
+      function fmtISTDateTime(date) {
+        var d = asIST(date);
+        return d
+          ? d.toISOString().slice(0, 19).replace("T", " ") + " IST"
+          : "—";
+      }
+
       const DPR = clamp(window.devicePixelRatio || 1, 1, 2);
       const RES_SCALE = clamp(DPR * 1.2, 1, 2);
 
@@ -1268,13 +1752,11 @@
 
       /* Restore packet count display */
       dataPulseCount.textContent = dataPacketCount;
-      if (lastDataAt) dataPulse.title = "Last packet: " + new Date(lastDataAt).toISOString().slice(11, 19) + " UTC";
 
       /* ===========================================================
          WEB AUDIO – data-received "ting"
          =========================================================== */
       let audioCtx = null;
-      let audioUnlocked = false;
 
       function ensureAudio() {
         if (audioCtx) return audioCtx;
@@ -1287,9 +1769,7 @@
       }
 
       function playTing() {
-        // Do not create an AudioContext from an MQTT callback: browsers block
-        // that until the operator has interacted with the dashboard.
-        if (!soundEnabled || !audioUnlocked) return;
+        if (!soundEnabled) return;
         const ctx = ensureAudio();
         if (!ctx) return;
         if (ctx.state === "suspended") ctx.resume().catch(function(){});
@@ -1320,7 +1800,6 @@
         refreshSoundBtn();
         savePersisted({ soundEnabled: soundEnabled });
         if (soundEnabled) {
-          audioUnlocked = true;
           ensureAudio();
           // Play a short confirmation
           setTimeout(playTing, 50);
@@ -1330,7 +1809,6 @@
       /* Browsers require a user gesture to unlock audio.
          Hook one-time global activator. */
       function unlockAudioOnce() {
-        audioUnlocked = true;
         ensureAudio();
         if (audioCtx && audioCtx.state === "suspended") {
           audioCtx.resume().catch(function(){});
@@ -1362,7 +1840,6 @@
         dataPacketCount += 1;
         lastDataAt = Date.now();
         dataPulseCount.textContent = dataPacketCount;
-        dataPulse.title = "Last packet: " + new Date(lastDataAt).toISOString().slice(11, 19) + " UTC";
         savePersisted({ dataPacketCount: dataPacketCount, lastDataAt: lastDataAt });
 
         triggerDataFlash();
@@ -1435,6 +1912,648 @@
 
       modalClose.onclick = closeModal;
       modal.onclick = function (e) { if (e.target === modal) closeModal(); };
+
+
+      /* ===========================================================
+         COMMAND CENTER TERMINAL
+         =========================================================== */
+      var commandToggle = $("command-center-toggle");
+      var commandShell = $("command-center-shell");
+      var terminalOutput = $("terminal-output");
+      var terminalForm = $("terminal-form");
+      var terminalInput = $("terminal-input");
+      var commandModeBadge = $("command-mode-badge");
+
+      var terminalHistory = [];
+      var terminalHistoryIndex = 0;
+      var pendingTerminalAction = null;
+      var terminalBusy = false;
+      var activeCommandMode = persisted.commandMode || "ACTIVE";
+      var countryLookupCache = new Map();
+
+      commandModeBadge.textContent = activeCommandMode;
+
+      function terminalSleep(ms) {
+        return new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        });
+      }
+
+      function appendTerminalLine(text, type) {
+        var line = document.createElement("div");
+        line.className = "terminal-line " + (type || "");
+        line.textContent = String(text == null ? "" : text);
+        terminalOutput.appendChild(line);
+
+        // Keep the terminal responsive after large schedule dumps.
+        while (terminalOutput.children.length > 900) {
+          terminalOutput.removeChild(terminalOutput.firstChild);
+        }
+
+        terminalOutput.scrollTop = terminalOutput.scrollHeight;
+        return line;
+      }
+
+      function appendTerminalPrompt(text, type) {
+        return appendTerminalLine(">>> " + text, type);
+      }
+
+      function appendTerminalBatch(lines, type) {
+        var fragment = document.createDocumentFragment();
+
+        lines.forEach(function (text) {
+          var line = document.createElement("div");
+          line.className = "terminal-line " + (type || "");
+          line.textContent = String(text);
+          fragment.appendChild(line);
+        });
+
+        terminalOutput.appendChild(fragment);
+
+        while (terminalOutput.children.length > 900) {
+          terminalOutput.removeChild(terminalOutput.firstChild);
+        }
+
+        terminalOutput.scrollTop = terminalOutput.scrollHeight;
+      }
+
+      function setCommandCenterOpen(open) {
+        commandToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        commandShell.setAttribute("aria-hidden", open ? "false" : "true");
+        commandShell.classList.toggle("open", open);
+
+        if (open) {
+          setTimeout(function () {
+            terminalInput.focus();
+            terminalOutput.scrollTop = terminalOutput.scrollHeight;
+          }, 260);
+        }
+      }
+
+      commandToggle.addEventListener("click", function () {
+        setCommandCenterOpen(!commandShell.classList.contains("open"));
+      });
+
+      function normalizeTerminalCommand(value) {
+        return String(value || "")
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+          .replace(/\.$/, "");
+      }
+
+      function randomHexWord() {
+        var value;
+
+        if (window.crypto && window.crypto.getRandomValues) {
+          var bytes = new Uint16Array(1);
+          window.crypto.getRandomValues(bytes);
+          value = bytes[0];
+        } else {
+          value = Math.floor(Math.random() * 0x10000);
+        }
+
+        return "0x" + value.toString(16).toUpperCase().padStart(4, "0");
+      }
+
+      function dumpRegistry() {
+        var registers = [
+          ["OBC_CTRL", "0x0000"],
+          ["OBC_STAT", "0x0002"],
+          ["EPS_BUS_V", "0x0010"],
+          ["EPS_BUS_I", "0x0012"],
+          ["EPS_BATT", "0x0014"],
+          ["COM_CTRL", "0x0020"],
+          ["COM_RSSI", "0x0022"],
+          ["COM_FREQ", "0x0024"],
+          ["ADCS_ROLL", "0x0030"],
+          ["ADCS_PITCH", "0x0032"],
+          ["ADCS_YAW", "0x0034"],
+          ["THERM_01", "0x0040"],
+          ["THERM_02", "0x0042"],
+          ["PAYLOAD_CTRL", "0x0050"],
+          ["PAYLOAD_STAT", "0x0052"],
+          ["MEM_PAGE", "0x0060"],
+          ["MEM_CRC", "0x0062"],
+          ["WATCHDOG", "0x0070"],
+          ["FAULT_FLAGS", "0x0072"],
+          ["MODE_REG", "0x0074"],
+          ["UPTIME_HI", "0x0080"],
+          ["UPTIME_LO", "0x0082"],
+          ["RTC_HI", "0x0090"],
+          ["RTC_LO", "0x0092"]
+        ];
+
+        appendTerminalPrompt("dumping registry", "info");
+
+        var rows = registers.map(function (register) {
+          return ">>> " + register[1] + "  " +
+            register[0].padEnd(14, " ") + "  " +
+            randomHexWord();
+        });
+
+        appendTerminalBatch(rows, "success");
+        appendTerminalPrompt("registry dump complete", "success");
+      }
+
+      function formatCommandIST(date) {
+        var d = asIST(date);
+        return d
+          ? d.toISOString().slice(0, 19).replace("T", " ") + " IST"
+          : "—";
+      }
+
+      function formatCommandHHMM(date) {
+        var d = asIST(date);
+        return d ? d.toISOString().slice(11, 16).replace(":", "") : "----";
+      }
+
+      function dumpSchedule() {
+        var events = [
+          "OBC_HEALTH_CHECK",
+          "EPS_BUS_SAMPLE",
+          "COM_BEACON_TX",
+          "ADCS_ATTITUDE_UPDATE",
+          "PAYLOAD_SAMPLE",
+          "THERMAL_SCAN",
+          "GROUND_PASS_SCAN",
+          "MEMORY_SCRUB",
+          "WATCHDOG_REFRESH",
+          "BATTERY_BALANCE",
+          "SUN_VECTOR_UPDATE",
+          "TELEMETRY_FRAME"
+        ];
+
+        appendTerminalPrompt("dumping 120 scheduled events", "info");
+
+        var start = Date.now() + 60 * 1000;
+        var rows = [];
+
+        for (var i = 0; i < 120; i++) {
+          var eventTime = new Date(start + i * 90 * 1000);
+          var eventName = events[i % events.length];
+          rows.push(
+            ">>> " +
+            formatCommandIST(eventTime) +
+            "  EVENT " +
+            String(i + 1).padStart(3, "0") +
+            "  " +
+            eventName
+          );
+        }
+
+        appendTerminalBatch(rows, "");
+        appendTerminalPrompt("schedule dump complete · 120 events", "success");
+      }
+
+      var MORSE_TABLE = {
+        "A": ".-", "B": "-...", "C": "-.-.", "D": "-..",
+        "E": ".", "F": "..-.", "G": "--.", "H": "....",
+        "I": "..", "J": ".---", "K": "-.-", "L": ".-..",
+        "M": "--", "N": "-.", "O": "---", "P": ".--.",
+        "Q": "--.-", "R": ".-.", "S": "...", "T": "-",
+        "U": "..-", "V": "...-", "W": ".--", "X": "-..-",
+        "Y": "-.--", "Z": "--..",
+        "0": "-----", "1": ".----", "2": "..---", "3": "...--",
+        "4": "....-", "5": ".....", "6": "-....", "7": "--...",
+        "8": "---..", "9": "----.",
+        ".": ".-.-.-", ",": "--..--", "?": "..--..",
+        "!": "-.-.--", "/": "-..-.", "-": "-....-",
+        "(": "-.--.", ")": "-.--.-", "@": ".--.-."
+      };
+
+      function textToMorse(value) {
+        return String(value || "")
+          .toUpperCase()
+          .trim()
+          .split(/\s+/)
+          .map(function (word) {
+            return word
+              .split("")
+              .map(function (character) {
+                return MORSE_TABLE[character] || "........";
+              })
+              .join(" ");
+          })
+          .join(" / ");
+      }
+
+      function activateCommandMode(mode) {
+        activeCommandMode = mode.toUpperCase();
+        commandModeBadge.textContent = activeCommandMode;
+        savePersisted({ commandMode: activeCommandMode });
+
+        var type = activeCommandMode === "EMERGENCY"
+          ? "error"
+          : activeCommandMode === "SAFE"
+            ? "warning"
+            : "success";
+
+        appendTerminalPrompt(activeCommandMode + " mode activated", type);
+      }
+
+      function approximateCountryCode(lat, lon) {
+        // Offline fallback used only when reverse geocoding is unavailable.
+        var boxes = [
+          ["US", 24, 50, -125, -66],
+          ["CA", 42, 84, -141, -52],
+          ["MX", 14, 33, -118, -86],
+          ["BR", -34, 6, -74, -34],
+          ["AR", -56, -21, -74, -53],
+          ["CL", -56, -17, -76, -66],
+          ["GB", 49, 61, -9, 2],
+          ["FR", 42, 51.5, -5.5, 9.5],
+          ["ES", 35, 44.5, -10, 4.5],
+          ["DE", 47, 55.5, 5, 16],
+          ["IT", 36, 48, 6, 19],
+          ["TR", 35, 43, 25, 45],
+          ["EG", 21, 32, 24, 37],
+          ["SA", 16, 33, 34, 56],
+          ["ZA", -35, -22, 16, 33],
+          ["RU", 41, 82, 20, 180],
+          ["IN", 6, 38, 68, 98],
+          ["PK", 23, 38, 60, 78],
+          ["BD", 20, 27, 88, 93],
+          ["CN", 18, 54, 73, 135],
+          ["JP", 24, 46, 123, 146],
+          ["ID", -11, 7, 95, 141],
+          ["AU", -44, -10, 112, 154],
+          ["NZ", -48, -33, 165, 179.9]
+        ];
+
+        for (var i = 0; i < boxes.length; i++) {
+          var b = boxes[i];
+          if (lat >= b[1] && lat <= b[2] && lon >= b[3] && lon <= b[4]) {
+            return b[0];
+          }
+        }
+
+        return "INT";
+      }
+
+      async function resolveCountryCode(lat, lon) {
+        var cacheKey =
+          Math.round(lat * 2) / 2 + "," +
+          Math.round(lon * 2) / 2;
+
+        if (countryLookupCache.has(cacheKey)) {
+          return countryLookupCache.get(cacheKey);
+        }
+
+        var fallback = approximateCountryCode(lat, lon);
+        var controller = window.AbortController ? new AbortController() : null;
+        var timer = controller
+          ? setTimeout(function () { controller.abort(); }, 3500)
+          : null;
+
+        try {
+          var url =
+            "https://api.bigdatacloud.net/data/reverse-geocode-client" +
+            "?latitude=" + encodeURIComponent(lat.toFixed(5)) +
+            "&longitude=" + encodeURIComponent(lon.toFixed(5)) +
+            "&localityLanguage=en";
+
+          var response = await fetch(url, {
+            cache: "no-store",
+            signal: controller ? controller.signal : undefined
+          });
+
+          if (!response.ok) throw new Error("HTTP " + response.status);
+
+          var data = await response.json();
+          var code = String(data.countryCode || fallback || "INT").toUpperCase();
+
+          if (!/^[A-Z]{2,3}$/.test(code)) code = fallback;
+          countryLookupCache.set(cacheKey, code);
+          return code;
+        } catch (error) {
+          countryLookupCache.set(cacheKey, fallback);
+          return fallback;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      async function printMovementForecast() {
+        if (!satrec) {
+          appendTerminalPrompt("movement unavailable · no active TLE", "error");
+          return;
+        }
+
+        appendTerminalPrompt("calculating orbital movement path", "info");
+        appendTerminalPrompt("resolving country overpasses for next orbit", "muted");
+
+        var periodMinutes = orbitPeriodMin > 0 ? orbitPeriodMin : 96;
+        var stepMinutes = 6;
+        var samples = [];
+
+        for (var minute = 0; minute <= periodMinutes; minute += stepMinutes) {
+          var sampleDate = new Date(Date.now() + minute * 60000);
+          var sampleState = propagateLLA(sampleDate);
+
+          if (sampleState) {
+            samples.push({
+              date: sampleDate,
+              lat: sampleState.lat,
+              lon: normLon(sampleState.lon)
+            });
+          }
+        }
+
+        var resolved = await Promise.all(samples.map(async function (sample) {
+          sample.code = await resolveCountryCode(sample.lat, sample.lon);
+          return sample;
+        }));
+
+        var movements = [];
+        var previousCode = null;
+
+        resolved.forEach(function (sample) {
+          var code = sample.code || "INT";
+
+          // Skip repeated samples in the same country and ocean-only fixes.
+          if (code !== "INT" && code !== "ZZ" && code !== previousCode) {
+            movements.push({
+              code: code,
+              hhmm: formatCommandHHMM(sample.date)
+            });
+          }
+
+          previousCode = code;
+        });
+
+        if (!movements.length) {
+          var currentCode = await resolveCountryCode(state.lat, normLon(state.lon));
+          appendTerminalPrompt(
+            (currentCode || "INT") + " " + formatCommandHHMM(new Date()),
+            "warning"
+          );
+          appendTerminalPrompt(
+            "no additional land overpass resolved in this orbit",
+            "muted"
+          );
+          return;
+        }
+
+        movements.forEach(function (movement) {
+          appendTerminalPrompt(
+            movement.code + " " + movement.hhmm,
+            "success"
+          );
+        });
+
+        appendTerminalPrompt(
+          "movement forecast complete · times shown in IST",
+          "muted"
+        );
+      }
+
+      async function executeTerminalCommand(rawValue) {
+        var raw = String(rawValue || "").trim();
+        if (!raw) return;
+
+        appendTerminalPrompt(raw, "command");
+
+        terminalHistory.push(raw);
+        if (terminalHistory.length > 80) terminalHistory.shift();
+        terminalHistoryIndex = terminalHistory.length;
+
+        if (pendingTerminalAction === "MORSE_TX") {
+          pendingTerminalAction = null;
+
+          var morse = textToMorse(raw);
+
+          appendTerminalPrompt("translating to morse code", "info");
+          await terminalSleep(250);
+          appendTerminalPrompt(morse, "success");
+          await terminalSleep(300);
+          appendTerminalPrompt("transmitting to satellite", "warning");
+          await terminalSleep(450);
+          appendTerminalPrompt("morse transmission queued", "success");
+          return;
+        }
+
+        var command = normalizeTerminalCommand(raw);
+        var bare = command.charAt(0) === "/" ? command.slice(1) : command;
+
+        if (bare === "help") {
+          appendTerminalBatch([
+            ">>> /ping [target] ping all or one: obc, eps, com, payload",
+            ">>> /dump reg.     dump hexadecimal register values",
+            ">>> /dump schdl.   dump 120 scheduled events",
+            ">>> /movement      forecast country overpasses",
+            ">>> /morse tx      encode and transmit text",
+            ">>> /morse rx      listen for morse downlink",
+            ">>> /voice         activate voice mode",
+            ">>> /safe          activate safe mode",
+            ">>> /active        activate active mode",
+            ">>> /emergency     activate emergency mode",
+            ">>> /clear         clear terminal output"
+          ], "muted");
+          return;
+        }
+
+        if (bare === "clear" || bare === "cls") {
+          terminalOutput.textContent = "";
+          appendTerminalPrompt("terminal cleared", "muted");
+          return;
+        }
+
+        if (bare === "ping" || bare.indexOf("ping ") === 0) {
+          var allSystems = ["obc", "eps", "com", "payload"];
+          var requestedSystem = bare.slice(4).trim();
+          var systems = allSystems;
+
+          if (requestedSystem) {
+            var aliases = {
+              "obc": "obc",
+              "onboard": "obc",
+              "on-board": "obc",
+              "eps": "eps",
+              "power": "eps",
+              "com": "com",
+              "comm": "com",
+              "communications": "com",
+              "payload": "payload",
+              "pl": "payload"
+            };
+
+            var resolvedSystem = aliases[requestedSystem];
+
+            if (!resolvedSystem) {
+              appendTerminalPrompt(
+                "unknown subsystem · use obc, eps, com or payload",
+                "error"
+              );
+              return;
+            }
+
+            systems = [resolvedSystem];
+          }
+
+          for (var i = 0; i < systems.length; i++) {
+            appendTerminalPrompt("pinging " + systems[i], "info");
+            await terminalSleep(320);
+          }
+
+          appendTerminalPrompt(
+            systems.length === 1
+              ? systems[0] + " ping complete"
+              : "ping sequence complete",
+            "success"
+          );
+          return;
+        }
+
+        if (
+          bare === "dump reg" ||
+          bare === "dump register" ||
+          bare === "dump registry"
+        ) {
+          dumpRegistry();
+          return;
+        }
+
+        if (
+          bare === "dump schdl" ||
+          bare === "dump schedule" ||
+          bare === "dump scheduled"
+        ) {
+          dumpSchedule();
+          return;
+        }
+
+        if (bare === "movement") {
+          await printMovementForecast();
+          return;
+        }
+
+        if (bare === "morse tx") {
+          pendingTerminalAction = "MORSE_TX";
+          appendTerminalPrompt("enter text to transmit", "info");
+          terminalInput.placeholder = "enter morse transmission text";
+          return;
+        }
+
+        if (bare === "morse rx" || bare === "morse rs") {
+          appendTerminalPrompt("morse receiver listening", "success");
+          appendTerminalPrompt("waiting for downlink carrier", "muted");
+          return;
+        }
+
+        if (
+          bare === "voice" ||
+          bare === "safe" ||
+          bare === "active" ||
+          bare === "emergency"
+        ) {
+          activateCommandMode(bare);
+          return;
+        }
+
+        appendTerminalPrompt(
+          "unknown command · type /help",
+          "error"
+        );
+      }
+
+      async function runTerminalCommand(value) {
+        if (terminalBusy) return;
+
+        terminalBusy = true;
+        terminalInput.disabled = true;
+        terminalInput.placeholder = "executing...";
+
+        try {
+          await executeTerminalCommand(value);
+        } catch (error) {
+          console.error("[command-center]", error);
+          appendTerminalPrompt(
+            "command execution failed",
+            "error"
+          );
+        } finally {
+          terminalBusy = false;
+          terminalInput.disabled = false;
+
+          if (pendingTerminalAction === "MORSE_TX") {
+            terminalInput.placeholder = "enter morse transmission text";
+          } else {
+            terminalInput.placeholder = "enter command";
+          }
+
+          terminalInput.focus();
+        }
+      }
+
+      terminalForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        var value = terminalInput.value;
+        terminalInput.value = "";
+
+        runTerminalCommand(value);
+      });
+
+      document.querySelectorAll(".quick-command").forEach(function (button) {
+        button.addEventListener("click", function () {
+          var command = button.getAttribute("data-command") || "";
+
+          setCommandCenterOpen(true);
+
+          // Quick commands only prepare the command line.
+          // The operator may press Enter immediately or append arguments,
+          // for example: /ping eps
+          terminalInput.value = command;
+          terminalInput.disabled = false;
+          terminalInput.placeholder = "press Enter or add arguments";
+
+          requestAnimationFrame(function () {
+            terminalInput.focus();
+            terminalInput.setSelectionRange(
+              terminalInput.value.length,
+              terminalInput.value.length
+            );
+          });
+        });
+      });
+
+      terminalInput.addEventListener("input", function () {
+        if (!terminalBusy) {
+          terminalInput.placeholder = terminalInput.value
+            ? "press Enter to execute"
+            : "enter command";
+        }
+      });
+
+      terminalInput.addEventListener("keydown", function (event) {
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+
+          if (terminalHistory.length) {
+            terminalHistoryIndex = Math.max(0, terminalHistoryIndex - 1);
+            terminalInput.value = terminalHistory[terminalHistoryIndex] || "";
+            terminalInput.setSelectionRange(
+              terminalInput.value.length,
+              terminalInput.value.length
+            );
+          }
+        } else if (event.key === "ArrowDown") {
+          event.preventDefault();
+
+          terminalHistoryIndex = Math.min(
+            terminalHistory.length,
+            terminalHistoryIndex + 1
+          );
+
+          terminalInput.value =
+            terminalHistoryIndex < terminalHistory.length
+              ? terminalHistory[terminalHistoryIndex]
+              : "";
+        } else if (event.key === "Escape") {
+          setCommandCenterOpen(false);
+        }
+      });
 
 
       /* ===========================================================
@@ -1543,40 +2662,17 @@
       var tleEpochDate = null;      // Actual TLE epoch (Date) for orbit-progression math
       var spacecraftBirthMs = null; // Persistent first-seen time -> spacecraft age
 
-      function tleChecksumValid(line) {
-        if (typeof line !== "string" || line.length < 69) return false;
-        var sum = 0;
-        for (var i = 0; i < 68; i++) {
-          var c = line.charAt(i);
-          if (c >= "0" && c <= "9") sum += Number(c);
-          else if (c === "-") sum += 1;
-        }
-        return Number(line.charAt(68)) === sum % 10;
-      }
-
-      function validTLE(l1, l2) {
-        l1 = String(l1 || "").trim();
-        l2 = String(l2 || "").trim();
-        return l1.indexOf("1 ") === 0 && l2.indexOf("2 ") === 0
-          && l1.slice(2, 7) === l2.slice(2, 7);
-      }
-
-      function tleChecksumsValid(l1, l2) {
-        return tleChecksumValid(String(l1 || "").trim())
-          && tleChecksumValid(String(l2 || "").trim());
-      }
-
       function parseTLE(msg) {
         try {
           var j = JSON.parse(msg);
-          if (j && validTLE(j.line1, j.line2)) {
+          if (j && j.line1 && j.line2) {
             return { name: j.name || "SAT", l1: j.line1.trim(), l2: j.line2.trim() };
           }
         } catch (e) { /* not JSON */ }
 
         var lines = String(msg).split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
-        if (lines.length >= 3 && validTLE(lines[1], lines[2])) return { name: lines[0], l1: lines[1], l2: lines[2] };
-        if (lines.length >= 2 && validTLE(lines[0], lines[1])) return { name: "SAT", l1: lines[0], l2: lines[1] };
+        if (lines.length >= 3) return { name: lines[0], l1: lines[1], l2: lines[2] };
+        if (lines.length >= 2) return { name: "SAT", l1: lines[0], l2: lines[1] };
         return null;
       }
 
@@ -1784,15 +2880,13 @@
         orientation: imuOrientation,
         model: {
           uri: MODEL_URI,
-          minimumPixelSize: 118,
-          maximumScale: 200000,
-          silhouetteColor: Cesium.Color.fromCssColorString("#7dd3fc").withAlpha(0.8),
-          silhouetteSize: 1.5,
+          minimumPixelSize: 70,
+          maximumScale: 80000,
           shadows: Cesium.ShadowMode.DISABLED
         },
         point: {
-          pixelSize: 11,
-          color: Cesium.Color.fromCssColorString("#7dd3fc"),
+          pixelSize: 9,
+          color: Cesium.Color.WHITE,
           outlineColor: Cesium.Color.BLACK,
           outlineWidth: 2
         },
@@ -1882,7 +2976,8 @@
         if (now - lastCoverMs < COVER_DT) return;
         lastCoverMs = now;
 
-        var rT = clamp(coverageRadM(state.altKm * 1000, MIN_ELEV_DEG), 0, COVER_MAX_M);
+        var pulseRadius = Math.sin(performance.now() / 850) * COVER_PULSE_M;
+        var rT = COVER_RADIUS_M + pulseRadius;
         covRadiusSmoothM += (rT - covRadiusSmoothM) * COVER_SMOOTH;
 
         var pts = [];
@@ -1906,24 +3001,174 @@
         cachedRing = pts;
       }
 
-      // Coverage ring – also flashes amber on data
+      function coveragePulse01() {
+        return (Math.sin(performance.now() / 700) + 1) * 0.5;
+      }
+
+      // Animated yellow coverage boundary.
       var ringColorCb = new Cesium.CallbackProperty(function () {
-        if (performance.now() < flashUntilMs) {
-          return Cesium.Color.fromCssColorString("rgba(251,191,36,0.85)");
-        }
-        return Cesium.Color.fromCssColorString("rgba(255,255,255,0.45)");
+        var pulse = coveragePulse01();
+        var alpha = performance.now() < flashUntilMs
+          ? 0.98
+          : 0.62 + pulse * 0.26;
+        return Cesium.Color.fromCssColorString("#fbbf24").withAlpha(alpha);
       }, false);
 
       viewer.entities.add({
         polyline: {
           positions: new Cesium.CallbackProperty(function () { return cachedRing; }, false),
-          width: 2,
+          width: new Cesium.CallbackProperty(function () {
+            return 2.2 + coveragePulse01() * 1.4;
+          }, false),
           clampToGround: false,
           arcType: Cesium.ArcType.GEODESIC,
           material: new Cesium.PolylineGlowMaterialProperty({
-            glowPower: 0.12,
+            glowPower: new Cesium.CallbackProperty(function () {
+              return 0.18 + coveragePulse01() * 0.16;
+            }, false),
             color: ringColorCb
           })
+        }
+      });
+
+      /* ===========================================================
+         ANIMATED COVERAGE SPOTLIGHT
+         A translucent yellow cone projects from the CubeSat to the
+         approximately 500 km coverage footprint on Earth.
+         =========================================================== */
+      function getCoverageFrame(time) {
+        if (!satrec) return null;
+
+        var sat = sampledPos.getValue(time, new Cesium.Cartesian3());
+        if (!sat) return null;
+
+        var cartographic = Cesium.Cartographic.fromCartesian(sat);
+        if (!cartographic) return null;
+
+        var ground = Cesium.Cartesian3.fromRadians(
+          cartographic.longitude,
+          cartographic.latitude,
+          0
+        );
+
+        var midpoint = Cesium.Cartesian3.midpoint(
+          ground,
+          sat,
+          new Cesium.Cartesian3()
+        );
+
+        var direction = Cesium.Cartesian3.subtract(
+          sat,
+          ground,
+          new Cesium.Cartesian3()
+        );
+
+        var length = Cesium.Cartesian3.magnitude(direction);
+        if (!isFinite(length) || length <= 0) return null;
+
+        Cesium.Cartesian3.normalize(direction, direction);
+
+        // Cylinder local +Z is aligned toward the satellite.
+        var zAxis = Cesium.Cartesian3.UNIT_Z;
+        var dot = clamp(Cesium.Cartesian3.dot(zAxis, direction), -1, 1);
+        var orientation;
+
+        if (dot > 0.999999) {
+          orientation = Cesium.Quaternion.IDENTITY;
+        } else if (dot < -0.999999) {
+          orientation = Cesium.Quaternion.fromAxisAngle(
+            Cesium.Cartesian3.UNIT_X,
+            Math.PI,
+            new Cesium.Quaternion()
+          );
+        } else {
+          var axis = Cesium.Cartesian3.cross(
+            zAxis,
+            direction,
+            new Cesium.Cartesian3()
+          );
+          Cesium.Cartesian3.normalize(axis, axis);
+          orientation = Cesium.Quaternion.fromAxisAngle(
+            axis,
+            Math.acos(dot),
+            new Cesium.Quaternion()
+          );
+        }
+
+        return {
+          sat: sat,
+          ground: ground,
+          midpoint: midpoint,
+          orientation: orientation,
+          length: length
+        };
+      }
+
+      // Soft yellow tint over the ground footprint.
+      viewer.entities.add({
+        position: new Cesium.CallbackProperty(function (time) {
+          var frame = getCoverageFrame(time);
+          return frame ? frame.ground : undefined;
+        }, false),
+        show: new Cesium.CallbackProperty(function () {
+          return !!satrec;
+        }, false),
+        ellipse: {
+          semiMajorAxis: new Cesium.CallbackProperty(function () {
+            return COVER_RADIUS_M + Math.sin(performance.now() / 850) * COVER_PULSE_M;
+          }, false),
+          semiMinorAxis: new Cesium.CallbackProperty(function () {
+            return COVER_RADIUS_M + Math.sin(performance.now() / 850) * COVER_PULSE_M;
+          }, false),
+          height: 120,
+          material: new Cesium.ColorMaterialProperty(
+            new Cesium.CallbackProperty(function () {
+              return Cesium.Color.fromCssColorString("#fbbf24")
+                .withAlpha(0.045 + coveragePulse01() * 0.035);
+            }, false)
+          ),
+          outline: true,
+          outlineColor: new Cesium.CallbackProperty(function () {
+            return Cesium.Color.fromCssColorString("#fbbf24")
+              .withAlpha(0.42 + coveragePulse01() * 0.30);
+          }, false),
+          outlineWidth: 2
+        }
+      });
+
+      // Funnel-shaped spotlight from satellite to the 500 km footprint.
+      viewer.entities.add({
+        position: new Cesium.CallbackProperty(function (time) {
+          var frame = getCoverageFrame(time);
+          return frame ? frame.midpoint : undefined;
+        }, false),
+        orientation: new Cesium.CallbackProperty(function (time) {
+          var frame = getCoverageFrame(time);
+          return frame ? frame.orientation : Cesium.Quaternion.IDENTITY;
+        }, false),
+        show: new Cesium.CallbackProperty(function () {
+          return !!satrec;
+        }, false),
+        cylinder: {
+          length: new Cesium.CallbackProperty(function (time) {
+            var frame = getCoverageFrame(time);
+            return frame ? frame.length : 1;
+          }, false),
+          topRadius: 12000,
+          bottomRadius: new Cesium.CallbackProperty(function () {
+            return COVER_RADIUS_M + Math.sin(performance.now() / 850) * COVER_PULSE_M;
+          }, false),
+          slices: 64,
+          numberOfVerticalLines: 0,
+          material: new Cesium.ColorMaterialProperty(
+            new Cesium.CallbackProperty(function () {
+              var pulse = coveragePulse01();
+              return Cesium.Color.fromCssColorString("#fbbf24")
+                .withAlpha(0.035 + pulse * 0.035);
+            }, false)
+          ),
+          outline: false,
+          shadows: Cesium.ShadowMode.DISABLED
         }
       });
 
@@ -2146,28 +3391,14 @@
       /* ===========================================================
          PASS PLANNER
          =========================================================== */
-      function refineElevationCrossing(a, b) {
-        // Bracket AOS/LOS to sub-second precision instead of reporting the
-        // coarse pass-search step as the actual time.
-        var aAbove = lookElevDeg(a, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM) >= MIN_ELEV_DEG;
-        for (var i = 0; i < 12; i++) {
-          var mid = new Date((a.getTime() + b.getTime()) / 2);
-          var midAbove = lookElevDeg(mid, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM) >= MIN_ELEV_DEG;
-          if (midAbove === aAbove) a = mid;
-          else b = mid;
-        }
-        return new Date((a.getTime() + b.getTime()) / 2);
-      }
-
       function findNextGroundPass(start, horizonH, stepSec) {
         horizonH = horizonH || 24;
-        stepSec = stepSec || 5;
+        stepSec = stepSec || 10;
 
         if (!satrec) return null;
 
         var end = new Date(start.getTime() + horizonH * 3600000);
         var inPass = false, aos = null, los = null, maxEl = -999, tMax = null;
-        var prevT = null, prevE = null;
 
         for (var t = new Date(start); t <= end; t = new Date(t.getTime() + stepSec * 1000)) {
           var e = lookElevDeg(t, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM);
@@ -2175,7 +3406,7 @@
 
           if (!inPass && e >= MIN_ELEV_DEG) {
             inPass = true;
-            aos = prevE != null && prevE < MIN_ELEV_DEG ? refineElevationCrossing(prevT, t) : new Date(t);
+            aos = new Date(t);
             maxEl = e;
             tMax = new Date(t);
           }
@@ -2183,12 +3414,10 @@
           if (inPass) {
             if (e > maxEl) { maxEl = e; tMax = new Date(t); }
             if (e < MIN_ELEV_DEG) {
-              los = prevE != null && prevE >= MIN_ELEV_DEG ? refineElevationCrossing(prevT, t) : new Date(t);
+              los = new Date(t);
               return { aos: aos, los: los, maxEl: maxEl, tMax: tMax };
             }
           }
-          prevT = new Date(t);
-          prevE = e;
         }
 
         return null;
@@ -2223,7 +3452,7 @@
       }
 
       function fmtISO(d) {
-        return d ? d.toISOString().replace("T", " ").replace("Z", " UTC") : "—";
+        return fmtISTDateTime(d);
       }
 
       function fmtDur(a, b) {
@@ -2243,7 +3472,7 @@
         cachedPass = findNextGroundPass(new Date());
 
         if (cachedPass) {
-          $("next-pass-time").textContent = cachedPass.aos.toISOString().slice(11, 19) + " UTC";
+          $("next-pass-time").textContent = fmtISTTime(cachedPass.aos);
           $("next-pass-dur").textContent = fmtDur(cachedPass.aos, cachedPass.los);
           $("next-pass-elev").textContent = cachedPass.maxEl.toFixed(1) + "°";
 
@@ -2320,12 +3549,6 @@
          =========================================================== */
       function setTLE(name, l1, l2, opts) {
         opts = opts || {};
-        if (!validTLE(l1, l2)) {
-          throw new Error("Rejected malformed TLE");
-        }
-        if (!tleChecksumsValid(l1, l2)) {
-          console.warn("[TLE] Checksum unavailable or invalid; using structurally valid TLE.");
-        }
         satName = name || "SAT";
         tleLine1 = l1;
         tleLine2 = l2;
@@ -2375,8 +3598,7 @@
         $("orbit-ecc").textContent = ecc != null ? ecc.toFixed(6) : "—";
         $("orbit-apogee").innerHTML  = apogeeAltKm  ? Math.round(apogeeAltKm)  + ' <span class="unit">km</span>' : "—";
         $("orbit-perigee").innerHTML = perigeeAltKm ? Math.round(perigeeAltKm) + ' <span class="unit">km</span>' : "—";
-        $("orbit-epoch").textContent = tleEpochDate
-          ? tleEpochDate.toISOString().slice(0, 19).replace("T", " ") + " UTC" : "—";
+        $("orbit-epoch").textContent = fmtISTDateTime(tleEpochDate);
 
         setStatus("TLE Loaded");
         if (!opts.silent) showAlert("TLE UPDATED — " + satName);
@@ -2421,9 +3643,14 @@
       function updateHud() {
         hudFrame++;
 
+        // Display UTC and IST together in the top bar.
         var nowUTC = new Date();
         $("top-utc").textContent = nowUTC.toISOString().slice(11, 19);
-        $("top-met").textContent = formatMET(performance.now() - missionStartMs);
+
+        var nowIST = new Date(nowUTC.getTime() + IST_OFFSET_MS);
+        $("top-ist").textContent = nowIST.toISOString().slice(11, 19);
+
+        updateMissionTime(nowUTC);
 
         updateStateCache();
         updateCovCache();
@@ -2434,7 +3661,7 @@
         if (!satrec) {
           ["lat", "lon", "alt", "spd", "footprint"].forEach(function (id) { $(id).textContent = "—"; });
           $("top-alt").textContent = "— km";
-          $("top-vel").textContent = "— m/s";
+          $("top-vel").textContent = "— km/s";
           return;
         }
 
@@ -2449,7 +3676,7 @@
         $("alt").textContent = alt.toFixed(2) + " km";
         $("spd").textContent = velMs.toFixed(2) + " m/s";
         $("top-alt").textContent = alt.toFixed(1) + " km";
-        $("top-vel").textContent = velMs.toFixed(0) + " m/s";
+        $("top-vel").textContent = state.speedKmS.toFixed(3) + " km/s";
 
         // Live velocity in orbit-progress card
         var velKmh = state.speedKmS * 3600;
@@ -2461,12 +3688,10 @@
         $("footprint").textContent = covKm + " km radius";
         $("bottom-cov").textContent = covKm + " km";
 
-        /* Actual TLE age — based on its epoch, not when this tab received it. */
-        if (tleEpochDate) {
-          var tleAgeH = Math.max(0, (Date.now() - tleEpochDate.getTime()) / 3600000);
-          $("tle-age-badge").textContent = tleAgeH < 24
-            ? tleAgeH.toFixed(1) + "h"
-            : (tleAgeH / 24).toFixed(1) + "d";
+        /* TLE age */
+        if (tleReceivedAt) {
+          var ageS = Math.floor((Date.now() - tleReceivedAt.getTime()) / 1000);
+          $("tle-age-badge").textContent = ageS < 60 ? ageS + "s" : Math.floor(ageS / 60) + "m";
         }
 
         /* ---- ACCURATE orbit progress (anchored to TLE epoch) ---- */
@@ -2722,7 +3947,7 @@
          =========================================================== */
       setInterval(function () {
         if (satrec && tleEpochDate) {
-          $("bottom-epoch").textContent = tleEpochDate.toISOString().slice(0, 19) + " UTC";
+          $("bottom-epoch").textContent = fmtISTDateTime(tleEpochDate);
         } else {
           $("bottom-epoch").textContent = "—";
         }
