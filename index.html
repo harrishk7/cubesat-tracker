@@ -26,7 +26,7 @@
       --mono: 'JetBrains Mono', ui-monospace, monospace;
       --sans: 'Outfit', system-ui, sans-serif;
 
-      --glass:      rgba(10, 12, 20, 0.52);
+      --glass:      rgba(5, 8, 13, 0.78);
       --glass-lite: rgba(255, 255, 255, 0.025);
 
       --bdr:   rgba(255, 255, 255, 0.10);
@@ -35,7 +35,8 @@
       --txt:    rgba(255, 255, 255, 0.92);
       --txt2:   rgba(255, 255, 255, 0.60);
       --txt3:   rgba(255, 255, 255, 0.38);
-      --accent: rgba(255, 255, 255, 0.88);
+      --accent: #e8f3ff;
+      --ice: #7dd3fc;
 
       --green: #34d399;
       --amber: #fbbf24;
@@ -52,7 +53,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #000;
+      background: #02050a;
       font-family: var(--sans);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
@@ -86,11 +87,9 @@
       inset: 0;
       pointer-events: none;
       z-index: 2;
-      background: radial-gradient(
-        ellipse at center,
-        transparent 55%,
-        rgba(0, 0, 0, 0.45) 100%
-      );
+      background:
+        linear-gradient(90deg, rgba(2, 5, 10, 0.30), transparent 22%, transparent 78%, rgba(2, 5, 10, 0.30)),
+        radial-gradient(ellipse at center, transparent 48%, rgba(0, 0, 0, 0.60) 100%);
     }
 
     /* ================================================================
@@ -105,7 +104,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 22px;
-      background: rgba(0, 0, 0, 0.40);
+      background: linear-gradient(90deg, rgba(4, 8, 14, 0.94), rgba(7, 12, 19, 0.78));
       border-bottom: 1px solid var(--bdr);
       backdrop-filter: blur(28px);
       -webkit-backdrop-filter: blur(28px);
@@ -119,7 +118,7 @@
 
     #mission-name {
       font: 800 14px/1 var(--mono);
-      letter-spacing: 0.26em;
+      letter-spacing: 0.20em;
       text-transform: uppercase;
       color: var(--txt);
     }
@@ -295,19 +294,19 @@
        PANEL CARD
        ================================================================ */
     .panel-card {
-      border-radius: 14px;
+      border-radius: 6px;
       background: var(--glass);
       border: 1px solid var(--bdr);
       box-shadow:
-        0 0 20px rgba(255, 255, 255, 0.012),
-        0 8px 32px rgba(0, 0, 0, 0.30);
+        inset 0 1px 0 rgba(255, 255, 255, 0.035),
+        0 12px 32px rgba(0, 0, 0, 0.34);
       overflow: hidden;
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       transition: border-color 0.3s ease;
     }
     .panel-card:hover {
-      border-color: var(--bdr-h);
+      border-color: rgba(125, 211, 252, 0.28);
     }
 
     .card-header {
@@ -316,13 +315,13 @@
       justify-content: space-between;
       padding: 10px 13px 9px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      background: rgba(255, 255, 255, 0.02);
+      background: linear-gradient(90deg, rgba(125, 211, 252, 0.07), rgba(255, 255, 255, 0.015) 42%);
     }
 
     .card-title {
       font: 700 10px/1 var(--mono);
       letter-spacing: 0.20em;
-      color: var(--txt2);
+      color: var(--ice);
       text-transform: uppercase;
     }
 
@@ -330,9 +329,9 @@
       font: 600 9px/1 var(--mono);
       letter-spacing: 0.10em;
       padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 3px;
+      background: rgba(125, 211, 252, 0.07);
+      border: 1px solid rgba(125, 211, 252, 0.16);
       color: var(--txt2);
     }
 
@@ -444,7 +443,7 @@
     .mc-btn {
       flex: 1;
       padding: 9px 6px;
-      border-radius: 8px;
+      border-radius: 3px;
       border: 1px solid var(--bdr);
       background: rgba(255, 255, 255, 0.025);
       color: var(--txt3);
@@ -463,10 +462,10 @@
       transform: translateY(-1px);
     }
     .mc-btn.active {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.22);
-      color: var(--txt);
-      box-shadow: 0 0 14px rgba(255, 255, 255, 0.03);
+      background: rgba(125, 211, 252, 0.13);
+      border-color: rgba(125, 211, 252, 0.55);
+      color: var(--ice);
+      box-shadow: inset 0 0 16px rgba(125, 211, 252, 0.06);
     }
 
     /* ================================================================
@@ -519,7 +518,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 18px;
-      background: rgba(0, 0, 0, 0.40);
+      background: linear-gradient(90deg, rgba(4, 8, 14, 0.94), rgba(7, 12, 19, 0.78));
       border-top: 1px solid var(--bdr);
       backdrop-filter: blur(28px);
       -webkit-backdrop-filter: blur(28px);
@@ -717,6 +716,31 @@
     }
 
     #row2dOpts { display: none; }
+
+    /* Compact command-center layout for tablets and phones. */
+    @media (max-width: 760px) {
+      #topbar { height: 46px; padding: 0 12px; }
+      #mission-phase, #topbar-center .top-divider, #topbar-center .top-stat:nth-of-type(n+3), #data-pulse-text { display: none; }
+      #topbar-center { gap: 10px; }
+      #left-panel, #right-panel { top: 56px; width: min(44vw, 270px); max-height: calc(100vh - 102px); }
+      #left-panel { left: 8px; }
+      #right-panel { right: 8px; }
+      #bottombar { height: 34px; padding: 0 10px; }
+      .bottom-item:nth-child(n+3), .bottom-sep:nth-child(n+2) { display: none; }
+    }
+
+    @media (max-width: 540px) {
+      #mission-name { font-size: 11px; }
+      #topbar-center { display: none; }
+      #left-panel, #right-panel { width: calc(50vw - 12px); gap: 6px; }
+      .panel-card { border-radius: 4px; }
+      .card-body { padding: 9px 10px 10px; }
+      #orbit-arc-canvas { max-width: 100%; height: auto !important; }
+      #polar-canvas { max-width: 100%; height: auto !important; }
+      #right-panel .panel-card:nth-child(3) { display: none; }
+      .kv-k { font-size: 8px; letter-spacing: 0.08em; }
+      .kv-v { font-size: 10px; }
+    }
   </style>
 </head>
 
@@ -1069,10 +1093,11 @@
       const PERF = {
         STATE_HZ: 25,
         COVER_HZ: 8,
-        SAMPLE_STEP_SEC: 5,
+        // Dense SGP4 samples prevent visible interpolation drift in the path.
+        SAMPLE_STEP_SEC: 2,
         ENABLE_LIGHTING: true,
-        MAX_SSE: 2.0,
-        TILE_CACHE: 600,
+        MAX_SSE: 1.25,
+        TILE_CACHE: 750,
         FXAA: true
       };
 
@@ -1097,7 +1122,8 @@
       /* Orbit sampling */
       const SAMPLE_PAST_SEC = 70 * 60;
       const SAMPLE_FUTURE_SEC = 70 * 60;
-      const APPEND_AHEAD_SEC = 240;
+      // Preserve the full future trail for long-running sessions.
+      const APPEND_AHEAD_SEC = SAMPLE_FUTURE_SEC;
       const APPEND_EVERY_MS = 250;
 
       /* Coverage */
@@ -1240,6 +1266,7 @@
 
       /* Restore packet count display */
       dataPulseCount.textContent = dataPacketCount;
+      if (lastDataAt) dataPulse.title = "Last packet: " + new Date(lastDataAt).toISOString().slice(11, 19) + " UTC";
 
       /* ===========================================================
          WEB AUDIO – data-received "ting"
@@ -1328,6 +1355,7 @@
         dataPacketCount += 1;
         lastDataAt = Date.now();
         dataPulseCount.textContent = dataPacketCount;
+        dataPulse.title = "Last packet: " + new Date(lastDataAt).toISOString().slice(11, 19) + " UTC";
         savePersisted({ dataPacketCount: dataPacketCount, lastDataAt: lastDataAt });
 
         triggerDataFlash();
@@ -1508,17 +1536,36 @@
       var tleEpochDate = null;      // Actual TLE epoch (Date) for orbit-progression math
       var spacecraftBirthMs = null; // Persistent first-seen time -> spacecraft age
 
+      function tleChecksumValid(line) {
+        if (typeof line !== "string" || line.length < 69) return false;
+        var sum = 0;
+        for (var i = 0; i < 68; i++) {
+          var c = line.charAt(i);
+          if (c >= "0" && c <= "9") sum += Number(c);
+          else if (c === "-") sum += 1;
+        }
+        return Number(line.charAt(68)) === sum % 10;
+      }
+
+      function validTLE(l1, l2) {
+        l1 = String(l1 || "").trim();
+        l2 = String(l2 || "").trim();
+        return l1.indexOf("1 ") === 0 && l2.indexOf("2 ") === 0
+          && l1.slice(2, 7) === l2.slice(2, 7)
+          && tleChecksumValid(l1) && tleChecksumValid(l2);
+      }
+
       function parseTLE(msg) {
         try {
           var j = JSON.parse(msg);
-          if (j && j.line1 && j.line2) {
+          if (j && validTLE(j.line1, j.line2)) {
             return { name: j.name || "SAT", l1: j.line1.trim(), l2: j.line2.trim() };
           }
         } catch (e) { /* not JSON */ }
 
         var lines = String(msg).split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
-        if (lines.length >= 3) return { name: lines[0], l1: lines[1], l2: lines[2] };
-        if (lines.length >= 2) return { name: "SAT", l1: lines[0], l2: lines[1] };
+        if (lines.length >= 3 && validTLE(lines[1], lines[2])) return { name: lines[0], l1: lines[1], l2: lines[2] };
+        if (lines.length >= 2 && validTLE(lines[0], lines[1])) return { name: "SAT", l1: lines[0], l2: lines[1] };
         return null;
       }
 
@@ -2086,14 +2133,28 @@
       /* ===========================================================
          PASS PLANNER
          =========================================================== */
+      function refineElevationCrossing(a, b) {
+        // Bracket AOS/LOS to sub-second precision instead of reporting the
+        // coarse pass-search step as the actual time.
+        var aAbove = lookElevDeg(a, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM) >= MIN_ELEV_DEG;
+        for (var i = 0; i < 12; i++) {
+          var mid = new Date((a.getTime() + b.getTime()) / 2);
+          var midAbove = lookElevDeg(mid, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM) >= MIN_ELEV_DEG;
+          if (midAbove === aAbove) a = mid;
+          else b = mid;
+        }
+        return new Date((a.getTime() + b.getTime()) / 2);
+      }
+
       function findNextGroundPass(start, horizonH, stepSec) {
         horizonH = horizonH || 24;
-        stepSec = stepSec || 10;
+        stepSec = stepSec || 5;
 
         if (!satrec) return null;
 
         var end = new Date(start.getTime() + horizonH * 3600000);
         var inPass = false, aos = null, los = null, maxEl = -999, tMax = null;
+        var prevT = null, prevE = null;
 
         for (var t = new Date(start); t <= end; t = new Date(t.getTime() + stepSec * 1000)) {
           var e = lookElevDeg(t, GROUND_STATION.lat, GROUND_STATION.lon, GROUND_STATION.altM);
@@ -2101,7 +2162,7 @@
 
           if (!inPass && e >= MIN_ELEV_DEG) {
             inPass = true;
-            aos = new Date(t);
+            aos = prevE != null && prevE < MIN_ELEV_DEG ? refineElevationCrossing(prevT, t) : new Date(t);
             maxEl = e;
             tMax = new Date(t);
           }
@@ -2109,10 +2170,12 @@
           if (inPass) {
             if (e > maxEl) { maxEl = e; tMax = new Date(t); }
             if (e < MIN_ELEV_DEG) {
-              los = new Date(t);
+              los = prevE != null && prevE >= MIN_ELEV_DEG ? refineElevationCrossing(prevT, t) : new Date(t);
               return { aos: aos, los: los, maxEl: maxEl, tMax: tMax };
             }
           }
+          prevT = new Date(t);
+          prevE = e;
         }
 
         return null;
@@ -2244,6 +2307,9 @@
          =========================================================== */
       function setTLE(name, l1, l2, opts) {
         opts = opts || {};
+        if (!validTLE(l1, l2)) {
+          throw new Error("Rejected malformed or checksum-invalid TLE");
+        }
         satName = name || "SAT";
         tleLine1 = l1;
         tleLine2 = l2;
@@ -2379,10 +2445,12 @@
         $("footprint").textContent = covKm + " km radius";
         $("bottom-cov").textContent = covKm + " km";
 
-        /* TLE age */
-        if (tleReceivedAt) {
-          var ageS = Math.floor((Date.now() - tleReceivedAt.getTime()) / 1000);
-          $("tle-age-badge").textContent = ageS < 60 ? ageS + "s" : Math.floor(ageS / 60) + "m";
+        /* Actual TLE age — based on its epoch, not when this tab received it. */
+        if (tleEpochDate) {
+          var tleAgeH = Math.max(0, (Date.now() - tleEpochDate.getTime()) / 3600000);
+          $("tle-age-badge").textContent = tleAgeH < 24
+            ? tleAgeH.toFixed(1) + "h"
+            : (tleAgeH / 24).toFixed(1) + "d";
         }
 
         /* ---- ACCURATE orbit progress (anchored to TLE epoch) ---- */
